@@ -46,17 +46,19 @@ the one piece of shared logic — the home computation (`/Local|/Network/Users/<
 
 ## The module
 
-- **New file `src/nss_nextbsd/nss_nextbsd.c`** (~300 lines) implementing glibc's NSS
-  module ABI (source name `nextbsd`), each function: `dsdb_lock(); dsdb_refresh_*();
-  rec = dsdb_*_by_*(); dsdb_home(); fill the struct from the buffer; dsdb_unlock();`
+- **The glibc glue (`nss_nextbsd.c`, ~300 lines, vendored in `nextbsd-linux-bootstrap`)**
+  implementing glibc's NSS module ABI (source name `nextbsd`), each function:
+  `dsdb_lock(); dsdb_refresh_*(); rec = dsdb_*_by_*(); dsdb_home(); fill the struct from
+  the buffer; dsdb_unlock();`
   and return `enum nss_status`. Symbols glibc dlopens for `libnss_nextbsd.so.2`:
   - passwd: `_nss_nextbsd_getpwuid_r`, `_nss_nextbsd_getpwnam_r`,
     `_nss_nextbsd_getpwent_r`, `_nss_nextbsd_setpwent`, `_nss_nextbsd_endpwent`
   - group: `_nss_nextbsd_getgrgid_r`, `_nss_nextbsd_getgrnam_r`,
     `_nss_nextbsd_getgrent_r`, `_nss_nextbsd_setgrent`, `_nss_nextbsd_endgrent`
   - membership: `_nss_nextbsd_getgrouplist` (via `dsdb_membership`)
-- **Copy the portable core** (`plist.c`/`plist.h` + `dsdb.c`/`dsdb.h` + the new
-  `dsdb_home()` helper) into `src/nss_nextbsd/`.
+- **The portable core** (`plist.c`/`plist.h` + `dsdb.c`/`dsdb.h` + the `dsdb_home()`
+  helper) is vendored in the bootstrap too — a copy of `nss_directory_services`' core
+  (see the open vendor-whole-vs-share note in *Build + ship*).
 - **Pack mapping** (the glue, per record into glibc's buffer):
 
   | glibc `struct passwd` | from `ds_user` |
@@ -86,8 +88,12 @@ Linux `.so` linked **against the base's own glibc** (verified on the box: host
 against the exact runtime glibc, via `--sysroot`) and the no-CI-coupling win, **without
 putting a compiler in the base**.
 
-- **Source** stays in `nextbsd-userland` (`src/nss_nextbsd/`) on the host — the host
-  clang compiles it in place; nothing source-side is copied into the base.
+- **Source is owned by `nextbsd-linux-bootstrap`** (vendored there) — **no separate
+  `src/` component**: the module is a base-provisioning artifact, not a host component,
+  so its source lives with the one thing that builds it. The host clang compiles it into
+  the base; nothing is copied into the base except the built `.so`. **It ships no data**
+  — at runtime it reads the host's `Users.plist`/`Groups.plist` via the `/Local`+`/Network`
+  mounts (the same plists the host uses), so the `.so` is the only artifact.
 - **The base needs only its glibc headers at build time**: `apt-get install libc6-dev`
   in the base (the `--sysroot` headers + the `libc.so` linker symlink) → build
   `libnss_nextbsd.so.2` into the base's NSS module dir (Debian `/lib/<multiarch>/`) →
@@ -104,9 +110,12 @@ putting a compiler in the base**.
 
 ## Work breakdown
 
-1. Copy `plist.*` + `dsdb.*` into `src/nss_nextbsd/`; add the shared `dsdb_home()`
-   helper (and point the FreeBSD module at it too, so both share it).
-2. Write `nss_nextbsd.c` (the `_nss_*` glue + glibc pack mapping above).
+1. Vendor the module source into `nextbsd-linux-bootstrap`: a copy of the portable core
+   (`plist.c`/`dsdb.c` from `nss_directory_services`, + the shared `dsdb_home()` helper)
+   and the glibc glue. *(Open: vendor the whole core (self-contained, but a 2nd copy to
+   keep in sync) vs. have the bootstrap compile the existing `nss_directory_services` core
+   + vendor only the glue.)*
+2. Write the glibc glue (`nss_nextbsd.c`): the `_nss_*` glue + the pack mapping above.
 3. A build step in `nextbsd-linux-bootstrap`: host `clang --target=…linux
    --sysroot=/compat/linux -shared -fPIC …` (the base's `libc6-dev` supplies the
    `--sysroot` headers).

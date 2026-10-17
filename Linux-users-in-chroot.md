@@ -176,10 +176,11 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
 
 - **nextbsd-kernel:** `patches/0059-NextBSD-enable-unprivileged-chroot-by-default.patch`
   + `series` entry — **done** (branch `529-unprivileged-chroot`).
-- **nextbsd-userland:** a new glibc NSS module (`src/nss_nextbsd/` or similar) + its
-  build; `nextbsd-linux-bootstrap` (build/install the module + set chroot
-  `/etc/nsswitch.conf` + mount `/Local`/`/Network` at provision); `launchctl.c`
-  (`linux_data_mounts` at boot); a `nextbsd-linux` wrapper.
+- **nextbsd-linux-bootstrap** (not a new `src/` component): owns the glibc NSS module
+  source (vendored) — cross-compiles it into the base, sets the base `nsswitch.conf`, and
+  mounts `/Local` + `/Network` at provision; `launchctl.c` (`linux_data_mounts` at boot);
+  a `nextbsd-linux` wrapper. The module ships no data (reads the host's plists via the
+  mounts).
 - **fbsd-src:** none — `chroot(1) -n` and the `unprivileged_chroot` sysctl already
   exist; the enablement is the out-of-tree 0059.
 
