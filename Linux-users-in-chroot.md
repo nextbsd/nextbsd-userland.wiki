@@ -92,14 +92,15 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
   `/Network/Users/<name>` (client) (cf. `dsdb.c:514-518`); reachable inside the chroot
   via the `/Local` / `/Network` mounts (§3). *Open: a cleaner `/home/<name>` is a
   possible later refinement (per-user mount + home rewrite).*
-- **Built + installed by `nextbsd-linux-bootstrap`, in the base, at provision time.**
-  The bootstrap `apt-get`s a toolchain (`gcc`, `libc6-dev`), compiles the module
-  against the base's **own** glibc, installs `libnss_nextbsd.so.2`, then removes the
-  toolchain (minimal base); the built `.so` persists and is used every boot. It sets
-  the chroot's `/etc/nsswitch.conf` to `passwd/group: nextbsd files` (module first,
-  stock `files` fallback for system users ≤999) — mirroring the host's
-  `directory_services files`. In-base rather than a prebuilt CI artifact: building
-  against the base's own glibc guarantees the ABI match and survives a base glibc bump.
+- **Cross-compiled on the host by `nextbsd-linux-bootstrap`, at provision time.** The
+  host's `clang` builds it with `--target=…linux --sysroot=/compat/linux` — a Linux
+  `.so` against the base's **own** glibc — and drops it in the base; the base receives
+  only its glibc headers (`libc6-dev`) at build time, no compiler. The built `.so`
+  persists and is used every boot. It sets the chroot's `/etc/nsswitch.conf` to
+  `passwd/group: nextbsd files` (module first, stock `files` fallback for system users
+  ≤999) — mirroring the host's `directory_services files`. Cross-compile (not in-base
+  `gcc`, not a prebuilt CI artifact): builds against the base's own glibc (ABI match,
+  survives a bump) without shipping a compiler to the base.
 
 ### 3. Data reachable: mount `/Local` + `/Network` (rw)
 
@@ -153,10 +154,10 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
 5. **`dscli join` network uids** — *open:* confirm the Linuxulator passes
    network-assigned uids through unchanged and the module resolves them (home
    `/Network/Users/<name>`).
-6. **Module build/ship** — ✅ **in-base**: the bootstrap `apt-get`s a toolchain,
-   builds the module against the base's own glibc, installs it, removes the toolchain.
-   *Open: keep vs remove the toolchain; the chroot `/etc/nsswitch.conf` is the base's
-   (Debian-shipped), not nextbsd-overlays'.*
+6. **Module build/ship** — ✅ **cross-compile on the host** (`clang --sysroot=
+   /compat/linux`): builds against the base's own glibc, no compiler in the base, only
+   `libc6-dev` headers at build time. *Open: keep vs remove `libc6-dev`; the chroot
+   `/etc/nsswitch.conf` is the base's (Debian-shipped), not nextbsd-overlays'.*
 
 ## Phased plan
 
@@ -167,7 +168,7 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
     on join/leave) → the root, rw; (c) the `nextbsd-linux` wrapper (`chroot -n … $SHELL -l`).
   - **Deliverable:** a regular user runs `nextbsd-linux` → is in their home, as their
     uid/gid, and runs their app. No `sudo`.
-- **Phase 2 — polish:** decide keep-vs-remove the in-base toolchain; joined-machine
+- **Phase 2 — polish:** decide keep-vs-remove `libc6-dev`; joined-machine
   (`/Network`) edge cases; optional `/home/<name>` mapping; optional `chroot(1)`
   auto-cd-to-home nicety.
 

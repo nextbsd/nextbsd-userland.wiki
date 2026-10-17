@@ -77,45 +77,49 @@ the one piece of shared logic — the home computation (`/Local|/Network/Users/<
 
 ## Build + ship
 
-**Decision: `nextbsd-linux-bootstrap` builds the module in the base at provision time**
-(not a prebuilt artifact). Building against the base's **own** glibc guarantees the ABI
-match and decouples us from the base's glibc version (a Devuan excalibur point-release
-bump can't stale a CI-built `.so`). It also fits the bootstrap's existing model: it
-already `apt-get`s the base, and the persistent apt cache (#528) means the toolchain
-`.debs` are fetched once, not per provision.
+**Decision: cross-compile on the host with clang; the base receives only the `.so`.**
+The host (FreeBSD-based NextBSD) ships `clang` + `ld.lld` (lld is cross-target-capable),
+so the bootstrap builds the module **on the host** with
+`clang --target=x86_64-unknown-linux-gnu --sysroot=/compat/linux -shared -fPIC …` — a
+Linux `.so` linked **against the base's own glibc** (verified on the box: host
+`clang 19` + `ld.lld`; base has `libc.so.6`). This keeps the ABI-match guarantee (built
+against the exact runtime glibc, via `--sysroot`) and the no-CI-coupling win, **without
+putting a compiler in the base**.
 
-- **Source**: `nextbsd-userland` ships the module source (`src/nss_nextbsd/`); the
-  bootstrap copies it into the base, builds it, then removes the source.
-- **Build**: `apt-get install gcc libc6-dev` (public headers only — no glibc source
-  tree), `gcc -shared -fPIC nss_nextbsd.c dsdb.c plist.c -o libnss_nextbsd.so.2`,
-  install into the base's NSS module dir (Debian `/lib/<multiarch>/`), then
-  `apt-get remove --purge gcc libc6-dev && apt-get autoremove` to leave a minimal base.
-  *Open: keep the toolchain instead, if we want the base compilable by default.*
+- **Source** stays in `nextbsd-userland` (`src/nss_nextbsd/`) on the host — the host
+  clang compiles it in place; nothing source-side is copied into the base.
+- **The base needs only its glibc headers at build time**: `apt-get install libc6-dev`
+  in the base (the `--sysroot` headers + the `libc.so` linker symlink) → build
+  `libnss_nextbsd.so.2` into the base's NSS module dir (Debian `/lib/<multiarch>/`) →
+  `apt-get remove --purge libc6-dev`. *A `.so` needs only the headers + `libc.so`; the
+  executable-only `crt*`/`-lgcc` bits are not pulled.* *Open: keep `libc6-dev` (headers)
+  instead, if we want the base to carry C headers by default.*
 - **Integrate**: set the chroot's `/etc/nsswitch.conf` to `passwd/group: nextbsd files`
   (module first; stock `files` fallback for system users ≤999) — mirroring the host's
   `directory_services files`.
-- The built `.so` **persists** in the base and is used every boot; it is (re)built only
-  when the bootstrap re-provisions (which wipes + rebuilds the whole base anyway).
-- *Considered, rejected:* a prebuilt `.so`/`.deb` from CI — right only if the base's
-  glibc were pinned, but it couples the build to the base's glibc version.
+- The built `.so` **persists** in the base and is used every boot; (re)built only when
+  the bootstrap re-provisions (which wipes + rebuilds the whole base anyway).
+- *Considered, rejected:* in-base `gcc` (ships a compiler to the base); a prebuilt
+  `.so`/`.deb` from CI (couples the build to the base's glibc version).
 
 ## Work breakdown
 
 1. Copy `plist.*` + `dsdb.*` into `src/nss_nextbsd/`; add the shared `dsdb_home()`
    helper (and point the FreeBSD module at it too, so both share it).
 2. Write `nss_nextbsd.c` (the `_nss_*` glue + glibc pack mapping above).
-3. Makefile for the bootstrap's **in-base** build (builds against the base's own glibc;
-   no `SYSROOT` / CI needed).
-4. Bootstrap: `apt-get` the toolchain → build `libnss_nextbsd.so.2` in-base → install
-   it + set the chroot `nsswitch.conf` → remove the toolchain.
+3. A build step in `nextbsd-linux-bootstrap`: host `clang --target=…linux
+   --sysroot=/compat/linux -shared -fPIC …` (the base's `libc6-dev` supplies the
+   `--sysroot` headers).
+4. Bootstrap: `apt-get libc6-dev` → cross-build `libnss_nextbsd.so.2` on the host into
+   the base → set the chroot `nsswitch.conf` → `apt-get remove --purge libc6-dev`.
 5. Tests: reuse `dsdb`'s fixture-based unit tests (point at fixture dirs); plus a glibc
    smoke test in the base (`getent passwd <uid>`, `id`) for **both** the `/Local`
    (standalone) and `/Network` (joined) cases.
 
 ## Open items
 
-- **Keep vs remove the toolchain** after the in-base build (remove = minimal base;
-  keep = the base is compilable by default).
+- **Keep vs remove `libc6-dev`** (headers) after the cross-build (remove = minimal base;
+  keep = the base carries C headers by default).
 - **`dscli join` network uids** — confirm the module resolves the `/Network` identity
   (network-assigned uid, home `/Network/Users/<name>`) exactly as the host module does.
 - **Plist schema drift** — the module must track the DS plist keys (`username`,
