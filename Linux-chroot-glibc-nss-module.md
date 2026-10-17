@@ -77,37 +77,45 @@ the one piece of shared logic — the home computation (`/Local|/Network/Users/<
 
 ## Build + ship
 
-- **Makefile**: reuse the host module's (one `.so`, `SHLIB_NAME=libnss_nextbsd.so.2`,
-  `SYSROOT=` support). `gcc -shared -fPIC nss_nextbsd.c dsdb.c plist.c -o libnss_nextbsd.so.2`
-  against the base's glibc.
-- **Ship** — *open, three options:*
-  1. **in-base build**: bootstrap installs `gcc`+`libc6-dev`, compiles in the base,
-     installs the `.so`, then removes the toolchain. Self-contained; heavier base.
-  2. **prebuilt `.so`**: build in CI against the exact Devuan glibc, ship the artifact;
-     bootstrap drops it in. (glibc is backward-compatible — a baseline build runs on a
-     newer base glibc.)
-  3. **small `.deb`**: package the module, `dpkg -i` it in the bootstrap. Debian-native.
-  - **Recommend 3** (or 2) — keeps the user's base minimal (no toolchain); the build
-    environment (gcc + glibc headers) lives in CI, not the user's machine.
-- **Integrate** (`nextbsd-linux-bootstrap`): install `libnss_nextbsd.so.2` into the
-  base's NSS module dir (Debian: `/lib/<multiarch>/`) and set the chroot's
-  `/etc/nsswitch.conf` to `passwd/group: nextbsd files` (module first; stock `files`
-  as fallback for system users ≤999) — mirroring the host's `directory_services files`.
+**Decision: `nextbsd-linux-bootstrap` builds the module in the base at provision time**
+(not a prebuilt artifact). Building against the base's **own** glibc guarantees the ABI
+match and decouples us from the base's glibc version (a Devuan excalibur point-release
+bump can't stale a CI-built `.so`). It also fits the bootstrap's existing model: it
+already `apt-get`s the base, and the persistent apt cache (#528) means the toolchain
+`.debs` are fetched once, not per provision.
+
+- **Source**: `nextbsd-userland` ships the module source (`src/nss_nextbsd/`); the
+  bootstrap copies it into the base, builds it, then removes the source.
+- **Build**: `apt-get install gcc libc6-dev` (public headers only — no glibc source
+  tree), `gcc -shared -fPIC nss_nextbsd.c dsdb.c plist.c -o libnss_nextbsd.so.2`,
+  install into the base's NSS module dir (Debian `/lib/<multiarch>/`), then
+  `apt-get remove --purge gcc libc6-dev && apt-get autoremove` to leave a minimal base.
+  *Open: keep the toolchain instead, if we want the base compilable by default.*
+- **Integrate**: set the chroot's `/etc/nsswitch.conf` to `passwd/group: nextbsd files`
+  (module first; stock `files` fallback for system users ≤999) — mirroring the host's
+  `directory_services files`.
+- The built `.so` **persists** in the base and is used every boot; it is (re)built only
+  when the bootstrap re-provisions (which wipes + rebuilds the whole base anyway).
+- *Considered, rejected:* a prebuilt `.so`/`.deb` from CI — right only if the base's
+  glibc were pinned, but it couples the build to the base's glibc version.
 
 ## Work breakdown
 
 1. Copy `plist.*` + `dsdb.*` into `src/nss_nextbsd/`; add the shared `dsdb_home()`
    helper (and point the FreeBSD module at it too, so both share it).
 2. Write `nss_nextbsd.c` (the `_nss_*` glue + glibc pack mapping above).
-3. Makefile (`SYSROOT`) + a CI build against the Devuan glibc.
-4. Bootstrap: install the module + set the chroot `nsswitch.conf`.
+3. Makefile for the bootstrap's **in-base** build (builds against the base's own glibc;
+   no `SYSROOT` / CI needed).
+4. Bootstrap: `apt-get` the toolchain → build `libnss_nextbsd.so.2` in-base → install
+   it + set the chroot `nsswitch.conf` → remove the toolchain.
 5. Tests: reuse `dsdb`'s fixture-based unit tests (point at fixture dirs); plus a glibc
    smoke test in the base (`getent passwd <uid>`, `id`) for **both** the `/Local`
    (standalone) and `/Network` (joined) cases.
 
 ## Open items
 
-- **Build/ship mechanism** (in-base vs prebuilt vs `.deb`) — decide before building.
+- **Keep vs remove the toolchain** after the in-base build (remove = minimal base;
+  keep = the base is compilable by default).
 - **`dscli join` network uids** — confirm the module resolves the `/Network` identity
   (network-assigned uid, home `/Network/Users/<name>`) exactly as the host module does.
 - **Plist schema drift** — the module must track the DS plist keys (`username`,
