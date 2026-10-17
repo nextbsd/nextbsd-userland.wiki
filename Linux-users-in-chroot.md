@@ -75,6 +75,7 @@ enable it and wrap it.
 
 **Decision: skip the generated-`/etc/passwd` v1 — ship a live glibc NSS module.**
 glibc can't read the DS plists (the "glibc wall" above), so a module is the mechanism.
+Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot-glibc-nss-module).
 
 - **A new glibc NSS module** (e.g. `libnss_nextbsd.so`, source name `nextbsd`) — a
   **port of the host's `nss_directory_services` to glibc's NSS ABI**. It implements the

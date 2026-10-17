@@ -12,6 +12,9 @@ wiki holds the cross-cutting design that spans components.
   user enter `/compat/linux` **as themselves**, landing in **their home** and reaching
   **their own data**, to run an AppImage / portable app. Directory-service NSS in the
   chroot + `/Local`/`/Network` mounts + unprivileged chroot.
+- [The `nss_nextbsd` glibc NSS module](Linux-chroot-glibc-nss-module) — the in-chroot
+  identity provider (a glibc port of `nss_directory_services`); the implementation
+  blueprint for the NSS piece above.
 
 ## Related
 
