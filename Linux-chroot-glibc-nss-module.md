@@ -79,19 +79,24 @@ the one piece of shared logic — the home computation (`/Local|/Network/Users/<
 
 ## Build + ship
 
-**Decision: cross-compile on the host with clang; the base receives only the `.so`.**
-The bootstrap locates a cross-capable `clang` — prefer the **base** `/usr/bin/clang`
-(clang is moving into the base), else fall back to the **pkg** `/usr/local/bin/clang`
-(the only one present today; the base ships **no** compiler) — and builds with
-`clang --target=x86_64-unknown-linux-gnu --sysroot=/compat/linux -shared -fPIC …` — a
-Linux `.so` linked **against the base's own glibc** (verified: pkg `clang 19` + `ld.lld`
-cross-link a Linux ELF `.so`; the base has `libc.so.6`). This keeps the ABI-match
-guarantee (built against the exact runtime glibc) **without putting a compiler in the
-base**. The module build is the **one step** allowed to use a non-base tool — a scoped,
-documented exception to the base-only rule (nextbsd#527); the base-building steps
-(fetch/tar/gzip/dpkg/apt) stay strictly base-only, and this becomes purely base once
-clang lands in the base. **If no clang is present the bootstrap warns and skips the
-module** (the base still provisions; it is just not user-aware).
+**Decision: build natively inside the chroot, via a separate script the bootstrap calls
+last.** The base ships no compiler and the bootstrap's base-only rule (nextbsd#527)
+forbids a host `/usr/local` one, so the build happens **in the base itself**: a separate
+script (`nextbsd-linux-users`) runs at the end of `nextbsd-linux-bootstrap`, and it (1)
+writes the vendored module source into the chroot, (2) `apt-get install`s a compiler
+**in the chroot**, (3) builds `libnss_nextbsd.so.2` **natively** (the base's own
+compiler + the base's own glibc — no `--target`, no host compiler, no `#527` tension,
+exactly like the bootstrap's existing `chroot … apt-get`), (4) sets the chroot's
+`/etc/nsswitch.conf`, and (5) removes the compiler, leaving a minimal base with just
+the `.so`. Most robust form: it never depends on a host compiler, and it is
+ABI-exact by construction (built by the base's own toolchain).
+
+*Verified end-to-end on the box:* install a compiler in the chroot, build a minimal
+`libnss_nextbsd`, point `nsswitch` at it — `getent passwd 5000` resolved **via the
+module** (a uid absent from `/etc/passwd`) while `root` still fell through to `files`.
+One finding: this base's glibc names the enum values `NSS_STATUS_*` (not the classic
+`NSS_*`); the module uses whatever its own `<nss.h>` defines, so it is self-consistent
+by construction.
 
 - **Source is owned by `nextbsd-linux-bootstrap`** (vendored there) — **no separate
   `src/` component**: the module is a base-provisioning artifact, not a host component,
@@ -120,11 +125,10 @@ module** (the base still provisions; it is just not user-aware).
    `nss_directory_services`, + the `dsdb_home()` helper) and the glibc glue. The 2nd copy
    of the core carries a "keep in sync with `nss_directory_services`" note.
 2. Write the glibc glue (`nss_nextbsd.c`): the `_nss_*` glue + the pack mapping above.
-3. A build step in `nextbsd-linux-bootstrap`: host `clang --target=…linux
-   --sysroot=/compat/linux -shared -fPIC …` (the base's `libc6-dev` supplies the
-   `--sysroot` headers).
-4. Bootstrap: `apt-get libc6-dev` → cross-build `libnss_nextbsd.so.2` on the host into
-   the base → set the chroot `nsswitch.conf` → `apt-get remove --purge libc6-dev`.
+3. Build step (**in the chroot**): `apt-get install` the compiler in the base → build
+   `libnss_nextbsd.so.2` **natively** into the base's NSS module dir → set the chroot
+   `nsswitch.conf` → `apt-get remove` the compiler (minimal base).
+4. `nextbsd-linux-bootstrap` calls the script at the end of `do_provision`.
 5. Tests: reuse `dsdb`'s fixture-based unit tests (point at fixture dirs); plus a glibc
    smoke test in the base (`getent passwd <uid>`, `id`) for **both** the `/Local`
    (standalone) and `/Network` (joined) cases.
@@ -134,8 +138,8 @@ module** (the base still provisions; it is just not user-aware).
 *(Build decisions settled: **vendor the whole core** into the bootstrap, as **heredocs**
 in the script.)*
 
-- **Keep vs remove `libc6-dev`** (headers) after the cross-build (remove = minimal base;
-  keep = the base carries C headers by default).
+- **Keep vs remove the in-chroot compiler** after the build (remove = minimal base;
+  keep = the base is compilable by default).
 - **`dscli join` network uids** — confirm the module resolves the `/Network` identity
   (network-assigned uid, home `/Network/Users/<name>`) exactly as the host module does.
 - **Plist schema drift** — the module must track the DS plist keys (`username`,
