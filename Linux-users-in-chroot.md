@@ -11,24 +11,28 @@ base. This is the user-facing half of the Linux/AppImage story (E13, #461).
 
 Three capabilities, delivered together:
 
-1. **Identity inside the chroot** — glibc resolves the user (uid→name/home/shell).
+1. **Identity inside the chroot** — a **glibc NSS module** resolves the user live
+   (uid→name/home/shell), reading the directory-service plists.
 2. **Data reachable** — `/Local` (+ `/Network` on joined machines) inside the root, at
    the same paths the user sees on the host.
 3. **Non-root entry** — the user enters without `sudo chroot`, in their home.
+
+Status: the **kernel piece is done** (nextbsd-kernel patch **0059**); the rest is
+userland. Decisions below are locked unless marked *open*.
 
 ## Current state (what we verified in the tree)
 
 | Layer | State | Where |
 |---|---|---|
 | Single root | `nextbsd-linux-bootstrap` provisions one root-owned Devuan base under `/compat/linux`; `require_root`. No per-user notion. | `nextbsd-userland/overlay/usr/sbin/nextbsd-linux-bootstrap` |
-| `chroot(2)` | Requires root by default. NextBSD added `unprivileged_chroot`: a non-root process may chroot **only if** `security.bsd.unprivileged_chroot=1` **and** the process set `PROC_NO_NEW_PRIVS`. Ships at `0`. | `fbsd-src/sys/kern/vfs_syscalls.c:967-994` |
+| `chroot(2)` | Requires root by default. NextBSD added `unprivileged_chroot`: a non-root process may chroot **only if** `security.bsd.unprivileged_chroot=1` **and** the process set `PROC_NO_NEW_PRIVS`. Ships at `0`; **0059** flips it to `1`. | `fbsd-src/sys/kern/vfs_syscalls.c:967-994` |
 | `chroot(1)` | Already has `-n` (sets no_new_privs, `:167`), `-u/-g/-G` (priv-drop). After chroot it execs `$SHELL -i`; lands in `/` (does **not** cd to `$HOME`). | `fbsd-src/usr.sbin/chroot/chroot.c:110-197` |
-| Unprivileged VFS precedent | `0008` ships `vfs.usermount=1`(+RWTUN) so a user can self-mount an AppImage's squashfs payload; `0009` defaults `elf64.fallback_brand` to Linux so static-pie musl AppImages brand correctly. **Both note: launchd is PID 1, no rc.d → `/etc/sysctl.conf` is never read; kernel default / RWTUN is the only persistent knob.** | `nextbsd-kernel/patches/0008,0009` |
-| Directory service / NSS | `nss_directory_services` (FreeBSD libc NSS module) reads `/Local/Library/DirectoryServices/{Users,Groups}.plist` (or `/Network/...` on a joined machine); handles `getpwuid`/`getgrgid`. **No home field** — home is computed `/Local/Users/<name>` (local) or `/Network/Users/<name>` (client). | `nextbsd-userland/src/nss_directory_services/{nss_directory_services,dsdb}.c`; `libds.c` |
-| The glibc wall | The chroot runs **glibc**, whose NSS module ABI differs from FreeBSD libc. The host `nss_directory_services.so` **cannot** be dlopen'd into a glibc process. | design: `pkgdemon.github.io/nextbsd-linux-support-design` §4 |
+| Unprivileged VFS precedent | `0008` ships `vfs.usermount=1`(+RWTUN) so a user can self-mount an AppImage's squashfs payload; `0009` defaults `elf64.fallback_brand` to Linux so static-pie musl AppImages brand correctly. **Both note: launchd is PID 1, no rc.d → `/etc/sysctl.conf` is never read; the kernel default is the only persistent knob.** | `nextbsd-kernel/patches/0008,0009` |
+| Directory service / NSS (host) | `nss_directory_services` (FreeBSD libc NSS module) reads `/Local/Library/DirectoryServices/{Users,Groups}.plist` (or `/Network/...` on a joined machine); handles `getpwuid`/`getgrgid` + membership. **No home field** — home is computed `/Local/Users/<name>` (local) or `/Network/Users/<name>` (client). | `nextbsd-userland/src/nss_directory_services/{nss_directory_services,dsdb}.c`; `libds.c` |
+| The glibc wall | The chroot runs **glibc**, whose NSS module ABI differs from FreeBSD libc. The host `nss_directory_services.so` **cannot** be dlopen'd into a glibc process — so the chroot needs its **own** glibc NSS module. | design: `pkgdemon.github.io/nextbsd-linux-support-design` §4 |
 | Homes | `/Local/Users/<name>` (local, real dir on root UFS) or `/Network/Users/<name>` (client, NFS of the server's `/Local/Users`). `createhomedir` makes just the dir (0755, user-owned). Regular uids **5001–65533**, admin 5000, system ≤999 in master.passwd. | `createhomedir.c:85,176`; `ds.c`; `network-mount` |
 | Boot mounts | `launchctl linux_abi_mounts` (as root, once at boot): proc, sys, dev, dev/fd, dev/shm, tmp → `/compat/linux/…`. Any chrooted process sees them (no per-process mount namespace). | `nextbsd-userland/src/launchd/support/launchctl.c:4148` |
-| `/Local`, `/Network` in the root | **Not mounted today** (nothing in the tree does it). | — |
+| `/Local`, `/Network` in the root | **Not mounted today** (nothing in the tree does it) — this design adds it. | — |
 
 ## Goals
 
@@ -45,14 +49,14 @@ Three capabilities, delivered together:
 **We do not modify `chroot(1)` or `chroot(2)`.** The mechanism already exists; we
 enable it and wrap it.
 
-- **Enable `security.bsd.unprivileged_chroot=1`.** Because launchd is PID 1 with no
-  rc.d, `/etc/sysctl.conf` is never read (per 0008/0009). Two viable persistence routes:
-  - **(A, preferred — userland, no kernel rebuild):** a **launchd system boot job** that
-    runs `sysctl -w security.bsd.unprivileged_chroot=1` at boot. Fits nextbsd-userland
-    and sits next to the existing boot-mount path. Re-applied each boot.
-  - **(B — kernel):** a nextbsd-kernel patch mirroring 0008: flip the C default to `1`
-    and make it `RWTUN` (admin off-switch via `/boot/loader.conf`). More "baked in", but
-    needs a kernel rebuild + rollout.
+- **Enable `security.bsd.unprivileged_chroot=1` — decided: a kernel patch (done).**
+  Because launchd is PID 1 with no rc.d, `/etc/sysctl.conf` is never read (per
+  0008/0009), so the kernel default is the mechanism. `nextbsd-kernel` patch **0059**
+  flips the C default `0 → 1`, **kept plain `CTLFLAG_RW`** (upstream; not 0008's
+  RWTUN). It is on from boot with no config; an admin who wants it off runs
+  `sysctl …=0` at runtime (there is no persistent loader.conf off-switch without
+  RWTUN — accepted). *Committed on `529-unprivileged-chroot` (off main); ships via a
+  kernel rebuild + rollout.*
   - The safety condition is **no_new_privs** (enforced by `chroot -n`), *not* the flag
     itself: the flag alone would let a non-root process chroot into any dir it can
     traverse, which grants no new file access (chroot is view-confinement, not
@@ -64,37 +68,47 @@ enable it and wrap it.
   - `-n` sets no_new_privs (the kernel's gate); the process **keeps the caller's uid**
     (no `-u` — the user is already themselves).
   - `-l` (login) makes the shell `cd $HOME` → lands in the home. (If the login shell
-    doesn't cd on its own, add an explicit `cd "$HOME"`; see Phase-1 note.)
-  - No setuid binary, no kernel/`chroot` code change.
+    doesn't cd on its own, add an explicit `cd "$HOME"`.)
+  - No setuid binary, no `chroot` code change.
 
 ### 2. Identity inside the chroot (NSS)
 
-- **v1 (do first) — generate `/compat/linux/etc/passwd` + `/etc/group` from the
-  directory service.** The Devuan base already ships an `/etc/nsswitch.conf` with
-  `passwd: files`, and glibc's stock `files` source reads `/etc/passwd`/`/etc/group` —
-  so **no glibc NSS module is needed**; we just populate the files.
-  - A helper (e.g. `nextbsd-linux-users`) emits, for each directory-service user,
-    `name:x:uid:gid:realName:/Local/Users/name:shell` (or `/Network/Users/name` on a
-    client) plus the system users (≤999) and their groups. The **home path mirrors the
-    host** (`/Local/Users/<name>`), so it is reachable via the `/Local` mount (§3).
-  - **Refresh triggers** (bound the staleness window to "since the last account
-    change"): bootstrap (provision) + post-hooks on `adduser` / `deluser` / `dsjoin` /
-    `dsleave`.
-- **v2 (later) — live.** A glibc NSS module, a per-name nullfs/`<file>` view, or a
-  unix-socket bridge to the host's `nss_directory_services`. Removes the staleness
-  window entirely (already scoped as the future path in the linux-support design §4).
+**Decision: skip the generated-`/etc/passwd` v1 — ship a live glibc NSS module.**
+glibc can't read the DS plists (the "glibc wall" above), so a module is the mechanism.
 
-### 3. Data reachable: mount `/Local` + `/Network`
+- **A new glibc NSS module** (e.g. `libnss_nextbsd.so`, source name `nextbsd`) — a
+  **port of the host's `nss_directory_services` to glibc's NSS ABI**. It implements the
+  same passwd/group set the host module does: `getpwuid_r`/`getpwnam_r`/`getpwent_r`/
+  `setpwent`/`endpwent`, `getgrgid_r`/`getgrnam_r`/`getgrent_r`/`setgrent`/`endgrent`,
+  and membership (cf. `nss_directory_services.c:270-304`).
+- **Live, with local-vs-network detection mirroring the host** (cf. `dsdb.c:333-389`):
+  prefer `/Network/Library/DirectoryServices/{Users,Groups}.plist` if a regular file,
+  else `/Local/…`; reparse on inode/mtime change. **Supports both** a standalone
+  machine (`/Local`) and a `dscli`-joined client (`/Network`) with one module. Being
+  live, there is **no staleness** → no adduser/dsjoin refresh hooks (the v1 burden we
+  are skipping).
+- **Home mirrors the host**: computed `/Local/Users/<name>` (local) or
+  `/Network/Users/<name>` (client) (cf. `dsdb.c:514-518`); reachable inside the chroot
+  via the `/Local` / `/Network` mounts (§3). *Open: a cleaner `/home/<name>` is a
+  possible later refinement (per-user mount + home rewrite).*
+- **Built + installed by `nextbsd-linux-bootstrap`** (which already assembles the
+  Devuan base): compile the module against the base's glibc, install `libnss_nextbsd.so.2`
+  into the base's lib dir, and set the chroot's `/etc/nsswitch.conf` to `passwd/group:
+  nextbsd files` (module first, stock `files` as fallback for system users ≤999) —
+  mirroring the host's `directory_services files`. *Open: the build/ship mechanism
+  (in-base gcc vs a prebuilt `.so` vs a small `.deb` the bootstrap installs).*
+
+### 3. Data reachable: mount `/Local` + `/Network` (rw)
 
 - **Root, at boot** (a `linux_data_mounts` next to `linux_abi_mounts` in launchctl):
   - `/Local` → `/compat/linux/Local` (nullfs)
   - `/Network` → `/compat/linux/Network` (nullfs of the NFS mount) — **only on joined
     machines**; (re)mount on `dsjoin`, unmount on `dsleave`.
-- **rw, not ro.** Isolation comes from **DAC + uid passthrough**, not the mount flag:
-  the Linuxulator passes the user's uid through, and each home/area is owned by its
-  user, so a user (even with `/Local` rw-mounted) can only write what they own.
-  Mounting ro would break "edit my own files"; the ownership boundary already provides
-  cross-user isolation.
+- **rw, not ro** (decided). Isolation comes from **DAC + uid passthrough**, not the
+  mount flag: the Linuxulator passes the user's uid through, and each home/area is
+  owned by its user, so a user (even with `/Local` rw-mounted) can only write what they
+  own. Mounting ro would break "edit my own files"; the ownership boundary already
+  provides cross-user isolation.
   - *Residual:* any **world-writable** content under `/Local` (or the already-rw
     `/tmp`, `/dev/shm`) is a cross-user vector — the same exposure as on the host.
     Keep `/Local` content appropriately owned; that's a content-discipline note, not a
@@ -104,7 +118,7 @@ enable it and wrap it.
 
 1. 5001 runs `nextbsd-linux`.
 2. Wrapper: `chroot -n /compat/linux` (no_new_privs; **uid stays 5001**) → exec `zsh -l`.
-3. glibc reads the generated `/etc/passwd` → uid 5001 ⇒ name, home `/Local/Users/5001`.
+3. glibc's `nextbsd` NSS module resolves uid 5001 ⇒ name, home `/Local/Users/5001` (live).
 4. `zsh -l` cd `$HOME` → `/Local/Users/5001` (present via the `/Local` nullfs mount).
 5. The user is **in their home, as themselves**, in the Linux base. Their AppImage
    (static-pie musl → branded Linux by 0009; its squashfs payload self-mounts via
@@ -122,49 +136,47 @@ enable it and wrap it.
   chroot; the AppImage payload self-mount is the 0008-accepted exposure; both are
   bounded, neither escalates.
 
-## Decisions needed
+## Decisions (status)
 
-1. **Persist `unprivileged_chroot`** — (A) launchd boot `sysctl -w` [userland, no
-   kernel rebuild] **vs** (B) kernel patch default=1+RWTUN [matches 0008, needs
-   rollout]. **Recommend A first**; fall back to B if a launchd `sysctl -w` boot job
-   proves awkward.
-2. **Home path in the chroot** — mirror the host (`/Local/Users/<name>`: simplest, the
-   files are literally there) **vs** a cleaner `/home/<name>` (needs a per-user mount
-   + rewriting the generated home). **Recommend mirror for v1.**
-3. **NSS v1 vs v2** — do v1 (generated files + refresh hooks) now; schedule v2 (live).
-   Confirm the exact refresh hook points (`adduser`/`deluser`/`dsjoin`/`dsleave`).
-4. **rw vs ro** for `/Local`, `/Network` — recommend **rw** (DAC isolates). Confirm no
-   world-writable content lands in `/Local`.
-5. **`dscli join` network uids** — confirm the Linuxulator passes network-assigned uids
-   through unchanged and the generated passwd reflects them (home `/Network/Users/<name>`).
-6. **Ship location** — `/etc/nsswitch.conf` + `/etc/zshrc` come from **nextbsd-overlays**
-   (not in this checkout); confirm where the boot job and the generated in-chroot files
-   are staged.
+1. **Persist `unprivileged_chroot`** — ✅ **kernel patch 0059** (default `0→1`, kept
+   `CTLFLAG_RW`). Chosen over a launchd `sysctl -w` boot job. Needs a kernel rebuild
+   + rollout to reach users.
+2. **Home path in the chroot** — ✅ **mirror the host** (`/Local|/Network/Users/<name>`),
+   computed by the NSS module; files are literally there via the mount.
+3. **NSS** — ✅ **a live glibc NSS module** built + installed by
+   `nextbsd-linux-bootstrap` (skip the generated-files v1); local-vs-network detection
+   mirrors the host.
+4. **`/Local`, `/Network`** — ✅ **rw** (DAC isolates); keep content appropriately owned.
+5. **`dscli join` network uids** — *open:* confirm the Linuxulator passes
+   network-assigned uids through unchanged and the module resolves them (home
+   `/Network/Users/<name>`).
+6. **Module build/ship + ship location** — *open:* in-base gcc vs prebuilt `.so` vs
+   `.deb`; and where the chroot `/etc/nsswitch.conf` is staged (the base's, not
+   nextbsd-overlays').
 
 ## Phased plan
 
-- **Phase 1 (v1, userland-only):**
-  - launchd system boot job: `sysctl -w security.bsd.unprivileged_chroot=1`.
-  - launchctl: mount `/Local` → `/compat/linux/Local` (+ `/Network` on join/leave).
-  - bootstrap + `adduser`/`deluser`/`dsjoin`/`dsleave` hooks: (re)generate
-    `/compat/linux/etc/passwd` + `group` (system ≤999 + DS users, home = host path).
-  - `nextbsd-linux` wrapper: `chroot -n … $SHELL -l` (land in home).
-  - **Deliverable:** a regular user enters as themselves, in their home, and runs their
-    app. No `sudo`, no chroot/kernel change.
-- **Phase 2 (v2):** live glibc NSS (module / nullfs / socket bridge); optional
-  `/home/<name>` mapping; joined-machine polish; minor `chroot(1)` UX (auto-cd to home)
-  if desired.
+- **Phase 1 — the deliverable (a regular user enters as themselves):**
+  - **kernel:** 0059 (`unprivileged_chroot=1`) — *done, pending rebuild/rollout*.
+  - **userland:** (a) the `nextbsd` glibc NSS module (built + installed by the
+    bootstrap; live; local + network); (b) `linux_data_mounts`: `/Local` (+ `/Network`
+    on join/leave) → the root, rw; (c) the `nextbsd-linux` wrapper (`chroot -n … $SHELL -l`).
+  - **Deliverable:** a regular user runs `nextbsd-linux` → is in their home, as their
+    uid/gid, and runs their app. No `sudo`.
+- **Phase 2 — polish:** nail the module build/ship mechanism; joined-machine
+  (`/Network`) edge cases; optional `/home/<name>` mapping; optional `chroot(1)`
+  auto-cd-to-home nicety.
 
 ## Repos / files touched
 
-- **nextbsd-userland:** `launchctl.c` (`linux_data_mounts`); a new launchd system boot
-  job (unprivileged_chroot); a `nextbsd-linux` wrapper; a `nextbsd-linux-users`
-  generator; `nextbsd-linux-bootstrap` (in-chroot passwd/group + `/Local` mount at
-  provision).
-- **nextbsd-kernel** (only for option B): an `unprivileged_chroot` default=1+RWTUN
-  patch (mirror 0008).
+- **nextbsd-kernel:** `patches/0059-NextBSD-enable-unprivileged-chroot-by-default.patch`
+  + `series` entry — **done** (branch `529-unprivileged-chroot`).
+- **nextbsd-userland:** a new glibc NSS module (`src/nss_nextbsd/` or similar) + its
+  build; `nextbsd-linux-bootstrap` (build/install the module + set chroot
+  `/etc/nsswitch.conf` + mount `/Local`/`/Network` at provision); `launchctl.c`
+  (`linux_data_mounts` at boot); a `nextbsd-linux` wrapper.
 - **fbsd-src:** none — `chroot(1) -n` and the `unprivileged_chroot` sysctl already
-  exist; `0008`/`0009` (usermount/brand) already landed for the AppImage side.
+  exist; the enablement is the out-of-tree 0059.
 
 ## Related tickets
 
@@ -174,7 +186,8 @@ enable it and wrap it.
 - **#528** (apt-cache mount): the generic boot data-mount pattern that `/Local` +
   `/Network` follow.
 - **#495 / #496** (directory service, `dscli`): the identity source (plists) and the
-  join/leave flow that drive the passwd regen + the `/Network` mount.
+  join/leave flow the NSS module mirrors (local-vs-network) and that drives the
+  `/Network` mount.
 - **#461 E13** (Linux & AppImage): the umbrella; `0008` (usermount) + `0009` (brand) +
   this doc = "run an AppImage as yourself in the root."
 - **nextbsd-kernel#60**: the usermount patch's tracking context.
@@ -183,9 +196,10 @@ enable it and wrap it.
 
 - A **regular user** (no sudo) runs `nextbsd-linux` → lands in `/Local/Users/<name>`;
   `id` shows their uid/gid; they can read **and write** their own files.
-- Inside: `getent passwd <uid>` resolves to the expected name/home/shell.
+- Inside: `getent passwd <uid>` resolves to the expected name/home/shell **via the
+  module** (not a generated file); changing the plist is reflected live.
 - **Isolation:** user A cannot write to `/Local/Users/B` or `/Local/Library` (EACCES).
 - **AppImage:** a static-pie musl AppImage runs, self-mounts its payload, and (if it
   opens a pty) gets one (post-#530).
 - **Joined machine:** after `dsjoin`, a network user (network uid) enters and reaches
-  `/Network/Users/<name>`.
+  `/Network/Users/<name>`; the module resolves the network identity.
