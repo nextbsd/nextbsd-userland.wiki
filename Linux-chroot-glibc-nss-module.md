@@ -110,11 +110,10 @@ putting a compiler in the base**.
 
 ## Work breakdown
 
-1. Vendor the module source into `nextbsd-linux-bootstrap`: a copy of the portable core
-   (`plist.c`/`dsdb.c` from `nss_directory_services`, + the shared `dsdb_home()` helper)
-   and the glibc glue. *(Open: vendor the whole core (self-contained, but a 2nd copy to
-   keep in sync) vs. have the bootstrap compile the existing `nss_directory_services` core
-   + vendor only the glue.)*
+1. Vendor the **whole** module source into `nextbsd-linux-bootstrap` **as heredocs** in
+   the script (both decided): a copy of the portable core (`plist.c`/`dsdb.c` from
+   `nss_directory_services`, + the `dsdb_home()` helper) and the glibc glue. The 2nd copy
+   of the core carries a "keep in sync with `nss_directory_services`" note.
 2. Write the glibc glue (`nss_nextbsd.c`): the `_nss_*` glue + the pack mapping above.
 3. A build step in `nextbsd-linux-bootstrap`: host `clang --target=…linux
    --sysroot=/compat/linux -shared -fPIC …` (the base's `libc6-dev` supplies the
@@ -126,6 +125,9 @@ putting a compiler in the base**.
    (standalone) and `/Network` (joined) cases.
 
 ## Open items
+
+*(Build decisions settled: **vendor the whole core** into the bootstrap, as **heredocs**
+in the script.)*
 
 - **Keep vs remove `libc6-dev`** (headers) after the cross-build (remove = minimal base;
   keep = the base carries C headers by default).
