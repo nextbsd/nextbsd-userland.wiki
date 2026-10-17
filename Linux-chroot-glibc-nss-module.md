@@ -80,13 +80,18 @@ the one piece of shared logic — the home computation (`/Local|/Network/Users/<
 ## Build + ship
 
 **Decision: cross-compile on the host with clang; the base receives only the `.so`.**
-The host (FreeBSD-based NextBSD) ships `clang` + `ld.lld` (lld is cross-target-capable),
-so the bootstrap builds the module **on the host** with
+The bootstrap locates a cross-capable `clang` — prefer the **base** `/usr/bin/clang`
+(clang is moving into the base), else fall back to the **pkg** `/usr/local/bin/clang`
+(the only one present today; the base ships **no** compiler) — and builds with
 `clang --target=x86_64-unknown-linux-gnu --sysroot=/compat/linux -shared -fPIC …` — a
-Linux `.so` linked **against the base's own glibc** (verified on the box: host
-`clang 19` + `ld.lld`; base has `libc.so.6`). This keeps the ABI-match guarantee (built
-against the exact runtime glibc, via `--sysroot`) and the no-CI-coupling win, **without
-putting a compiler in the base**.
+Linux `.so` linked **against the base's own glibc** (verified: pkg `clang 19` + `ld.lld`
+cross-link a Linux ELF `.so`; the base has `libc.so.6`). This keeps the ABI-match
+guarantee (built against the exact runtime glibc) **without putting a compiler in the
+base**. The module build is the **one step** allowed to use a non-base tool — a scoped,
+documented exception to the base-only rule (nextbsd#527); the base-building steps
+(fetch/tar/gzip/dpkg/apt) stay strictly base-only, and this becomes purely base once
+clang lands in the base. **If no clang is present the bootstrap warns and skips the
+module** (the base still provisions; it is just not user-aware).
 
 - **Source is owned by `nextbsd-linux-bootstrap`** (vendored there) — **no separate
   `src/` component**: the module is a base-provisioning artifact, not a host component,
