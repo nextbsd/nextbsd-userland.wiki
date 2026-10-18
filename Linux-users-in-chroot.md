@@ -17,8 +17,12 @@ Three capabilities, delivered together:
    the same paths the user sees on the host.
 3. **Non-root entry** — the user enters without `sudo chroot`, in their home.
 
-Status: the **kernel piece is done** (nextbsd-kernel patch **0059**); the rest is
-userland. Decisions below are locked unless marked *open*.
+Status: the **userland is built, validated on the box, and in PR #324** (nextbsd/
+nextbsd-userland) — the `nss_nextbsd` module, the `/Local`+`/Network` data mounts
+(bootstrap + `launchctl.c`), and the `nextbsd-linux` entry wrapper. The **kernel piece**
+is patch **0059** (`unprivileged_chroot`); it is the one still-pending dependency, since
+a *regular user* entering needs it (root entry and the module itself already work).
+Decisions below are locked unless marked *open*.
 
 ## Current state (what we verified in the tree)
 
@@ -31,8 +35,8 @@ userland. Decisions below are locked unless marked *open*.
 | Directory service / NSS (host) | `nss_directory_services` (FreeBSD libc NSS module) reads `/Local/Library/DirectoryServices/{Users,Groups}.plist` (or `/Network/...` on a joined machine); handles `getpwuid`/`getgrgid` + membership. **No home field** — home is computed `/Local/Users/<name>` (local) or `/Network/Users/<name>` (client). | `nextbsd-userland/src/nss_directory_services/{nss_directory_services,dsdb}.c`; `libds.c` |
 | The glibc wall | The chroot runs **glibc**, whose NSS module ABI differs from FreeBSD libc. The host `nss_directory_services.so` **cannot** be dlopen'd into a glibc process — so the chroot needs its **own** glibc NSS module. | design: `pkgdemon.github.io/nextbsd-linux-support-design` §4 |
 | Homes | `/Local/Users/<name>` (local, real dir on root UFS) or `/Network/Users/<name>` (client, NFS of the server's `/Local/Users`). `createhomedir` makes just the dir (0755, user-owned). Regular uids **5001–65533**, admin 5000, system ≤999 in master.passwd. | `createhomedir.c:85,176`; `ds.c`; `network-mount` |
-| Boot mounts | `launchctl linux_abi_mounts` (as root, once at boot): proc, sys, dev, dev/fd, dev/shm, tmp → `/compat/linux/…`. Any chrooted process sees them (no per-process mount namespace). | `nextbsd-userland/src/launchd/support/launchctl.c:4148` |
-| `/Local`, `/Network` in the root | **Not mounted today** (nothing in the tree does it) — this design adds it. | — |
+| Boot mounts | `launchctl linux_abi_mounts` (as root, once at boot): proc, sys, dev, dev/fd, dev/shm, tmp → `/compat/linux/…`. **Added (PR #324):** `linux_data_mounts` also nullfs-mounts `/Local` + `/Network` (read-write) into the root at boot. | `nextbsd-userland/src/launchd/support/launchctl.c` |
+| `/Local`, `/Network` in the root | **Now mounted** (PR #324) — `launchctl.c linux_data_mounts` at boot, and `nextbsd-linux-bootstrap do_data_mounts` at provision; a domain is mounted only when it exists on the host. This is what makes the module see the plists and a user reach their home. | both files |
 
 ## Goals
 
@@ -147,17 +151,21 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
    + rollout to reach users.
 2. **Home path in the chroot** — ✅ **mirror the host** (`/Local|/Network/Users/<name>`),
    computed by the NSS module; files are literally there via the mount.
-3. **NSS** — ✅ **a live glibc NSS module** built + installed by
-   `nextbsd-linux-bootstrap` (skip the generated-files v1); local-vs-network detection
-   mirrors the host.
+3. **NSS** — ✅ **a live glibc NSS module** built + installed by `nextbsd-linux-users`
+   (the separate script the bootstrap calls last; skip the generated-files v1);
+   local-vs-network detection mirrors the host.
 4. **`/Local`, `/Network`** — ✅ **rw** (DAC isolates); keep content appropriately owned.
 5. **`dscli join` network uids** — *open:* confirm the Linuxulator passes
    network-assigned uids through unchanged and the module resolves them (home
    `/Network/Users/<name>`).
-6. **Module build/ship** — ✅ **cross-compile on the host** (`clang --sysroot=
-   /compat/linux`): builds against the base's own glibc, no compiler in the base, only
-   `libc6-dev` headers at build time. *Open: keep vs remove `libc6-dev`; the chroot
-   `/etc/nsswitch.conf` is the base's (Debian-shipped), not nextbsd-overlays'.*
+6. **Module build/ship** — ✅ **built natively in the base** by `nextbsd-linux-users`
+   (`apt-get gcc libc6-dev` in the chroot → build `libnss_nextbsd.so.2` against the
+   base's own glibc → remove the compiler; `libc6-dev` stays so it is rebuildable).
+   Never depends on a host compiler (the base-only rule, #527), ABI-exact by
+   construction. *The chroot `/etc/nsswitch.conf` is the base's (Debian-shipped), not
+   nextbsd-overlays'.* (The earlier cross-compile-on-host draft was dropped: its link
+   pulled `crt*`/`-lgcc` the base sysroot lacked — a cross-only artifact the native
+   build avoids.)
 
 ## Phased plan
 
@@ -176,11 +184,18 @@ Full implementation blueprint: [The `nss_nextbsd` glibc NSS module](Linux-chroot
 
 - **nextbsd-kernel:** `patches/0059-NextBSD-enable-unprivileged-chroot-by-default.patch`
   + `series` entry — **done** (branch `529-unprivileged-chroot`).
-- **nextbsd-linux-bootstrap** (not a new `src/` component): owns the glibc NSS module
-  source (vendored) — cross-compiles it into the base, sets the base `nsswitch.conf`, and
-  mounts `/Local` + `/Network` at provision; `launchctl.c` (`linux_data_mounts` at boot);
-  a `nextbsd-linux` wrapper. The module ships no data (reads the host's plists via the
-  mounts).
+- **nextbsd-userland** (PR #324):
+  - `overlay/usr/sbin/nextbsd-linux-users` (new) — **owns the glibc NSS module source**
+    (vendored as heredocs): builds it **natively in the base** (apt-get gcc, then remove),
+    sets the base `nsswitch.conf`. Called last by the bootstrap.
+  - `overlay/usr/sbin/nextbsd-linux-bootstrap` (modified) — calls `nextbsd-linux-users`
+    at the end of `do_provision`; adds the `/Local` + `/Network` data mounts
+    (`do_data_mounts`).
+  - `overlay/usr/local/bin/nextbsd-linux` (new) — the non-setuid entry wrapper
+    (`chroot -n … $SHELL -l`, home resolved via the module).
+  - `src/launchd/support/launchctl.c` (modified) — `linux_data_mounts` mounts `/Local` +
+    `/Network` at boot.
+  - The module ships no data (reads the host's plists via the mounts).
 - **fbsd-src:** none — `chroot(1) -n` and the `unprivileged_chroot` sysctl already
   exist; the enablement is the out-of-tree 0059.
 
