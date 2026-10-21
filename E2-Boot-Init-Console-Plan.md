@@ -120,11 +120,12 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
 - **Fix:**
   - `#include <net/route.h>` under `#ifdef __FreeBSD__`.
   - Open `socket(PF_ROUTE, SOCK_RAW, AF_UNSPEC)`.
-  - Best-effort `ROUTE_MSGFILTER` for `RTM_IFINFO|RTM_NEWADDR|RTM_DELADDR`.
+  - No `ROUTE_MSGFILTER`: FreeBSD doesn't provide it (corrected during implementation, PR #336).
+    The callback filters on `rtm_type` instead.
   - Register with `kevent_mod(pfs, EVFILT_READ, EV_ADD, 0, 0, &kqpfsystem_callback)`.
   - Drop `SIOCSKEVFILT`.
   - On failure, log quietly at `LOG_DEBUG`.
-  - Reuse `pfsystem_callback`, optionally ignoring other `rtm_type` values.
+  - Reuse `pfsystem_callback`, ignoring `rtm_type` values other than `RTM_IFINFO|RTM_NEWADDR|RTM_DELADDR`.
   - Update the shim comment.
   - Keep the Darwin branch unchanged.
 - **Size and risk:** about 30-40 lines, low to medium risk. CI exercises it, because DHCP (the
