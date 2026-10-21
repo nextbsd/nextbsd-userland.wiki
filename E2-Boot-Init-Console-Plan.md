@@ -40,66 +40,43 @@ These facts constrain several of the tickets below.
 - **Must-pass marker `SERVICE-LDCONFIG`** (`nextbsd-ci/manifest/markers.tsv:98`) runs
   `service ldconfig onestart` on the image.
 
-## Summary
+## Scope
 
-| Ticket | Repo(s) | Status | Size | Plan |
+**E2's scope is the sub-issues of #435.** Four of them are open: #69, userland#257, userland#258
+and userland#259.
+
+> **Correction (2026-10-21).** The first version of this plan also took every Roadmap board
+> item whose **Epic** field says "E2 Boot & init". That field is stale. #410, #322, #323, #281,
+> #164 and userland#243 still carry it, but they are sub-issues of
+> [#445 E12 Research & deferred](https://github.com/nextbsd/nextbsd/issues/445). #505 has no
+> parent epic. Those tickets are **not E2 work**. Their scoping is kept at the bottom of this page
+> for reference only, under "Out of E2".
+
+## Summary (E2)
+
+| Ticket | Repo | Status | Size | Plan |
 |---|---|---|---|---|
 | [userland#259](https://github.com/nextbsd/nextbsd-userland/issues/259) MACH_SEND_INVALID_DEST at boot | — | **Already fixed** by `2ad3cf8` / userland PR #331 | — | Close and link #331 |
-| [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | userland | Valid | S | Wave 1 |
-| [userland#257](https://github.com/nextbsd/nextbsd-userland/issues/257) PF_SYSTEM → PF_ROUTE | userland | Valid | S–M | Wave 1 |
-| [nextbsd#322](https://github.com/nextbsd/nextbsd/issues/322) gate `[init]` output | nextbsd | Valid (ticket's sketch is wrong) | S | Wave 1 |
-| [nextbsd#323](https://github.com/nextbsd/nextbsd/issues/323) miniroot single-user tty | nextbsd | Valid | S–M | Wave 2 (after #322) |
-| [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel, overlays | Valid; **add to the E2 board** | S (core) | Wave 1 (kernel), Wave 2 (overlays comment); split deferred parts |
-| [nextbsd#281](https://github.com/nextbsd/nextbsd/issues/281) retire rc.d / `service` shim | compat, userland, overlays | Valid, about half done | M | Wave 1 (compat), Wave 2 (userland shim), then a compat rebuild |
-| [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit, close; optional cleanup PR in Wave 2 |
-| [nextbsd#410](https://github.com/nextbsd/nextbsd/issues/410) friendly panic screen | kernel | Valid | S–M | **Out of E2 (maintainer, 2026-10-21).** Design kept below for later |
-| [userland#243](https://github.com/nextbsd/nextbsd-userland/issues/243) WatchPaths / PathState | userland | Valid, but **no consumer left** | M | **Needs a decision**: groundwork now, or defer |
-| [nextbsd#164](https://github.com/nextbsd/nextbsd/issues/164) sshd socket activation | userland (+kernel) | **Blocked**: no fd passing | L | Recommend deferring out of E2 |
+| [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | userland | PR [#335](https://github.com/nextbsd/nextbsd-userland/pull/335) | S | Merge |
+| [userland#257](https://github.com/nextbsd/nextbsd-userland/issues/257) PF_SYSTEM → PF_ROUTE | userland | PR [#336](https://github.com/nextbsd/nextbsd-userland/pull/336) | S–M | Merge as a stopgap; native `PF_SYSTEM` is being studied (below) |
+| [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
 
-## Execution waves
+**Remaining E2 work after the two PRs merge:**
+1. Close #259, linking #331.
+2. Post the #69 audit on the ticket and close it.
+3. Optionally, one userland PR for the #69 cleanup (F1+F2+F3, `launchctl.c` only).
 
-**Wave 1 (no decisions needed; independent PRs in parallel):**
-1. userland: #258
-2. userland: #257, the full PF_ROUTE port, unless the maintainer prefers only silencing the error
-3. nextbsd: #322
-4. nextbsd-kernel: #505 PR A (`kern_cons` mute from `cninit`)
-5. nextbsd-freebsd-compat: #281 PR-A (`scripts/collisions` entry; does nothing until PR-B ships)
-
-**Wave 2 (stacked on Wave 1):**
-1. nextbsd: #323, on top of #322 (same `build.sh` heredoc)
-2. nextbsd-userland: #281 PR-B, the `service` shim. Merge it after compat PR-A, then re-run
-   nextbsd-freebsd-compat main. Don't dispatch nextbsd-pkg until that rebuild finishes.
-3. nextbsd-overlays: #505 PR B (comment-only `nextbsd.conf`), after kernel PR A
-4. nextbsd-overlays: #281 PR-C (comment-only), optional
-5. nextbsd-userland: #69 cleanup PR (F1+F2+F3, `launchctl.c` only), optional
-
-**Wave 3 (after maintainer decisions):** #243, if approved. #410 is out of E2.
-
-**Wave 1 PRs (opened 2026-10-21, all CI green):** userland
-[#335](https://github.com/nextbsd/nextbsd-userland/pull/335) (#258),
-[#336](https://github.com/nextbsd/nextbsd-userland/pull/336) (#257), nextbsd
-[#538](https://github.com/nextbsd/nextbsd/pull/538) (#322; also silences the `vfs.pivot` line), kernel
-[#291](https://github.com/nextbsd/nextbsd-kernel/pull/291) (#505; also exempts `RB_ASKNAME`), compat
-[#58](https://github.com/nextbsd/nextbsd-freebsd-compat/pull/58) (#281 PR-A).
-
-**Kernel event socket follow-up:** #257 uses a routing socket, as configd, IPConfiguration,
+**Kernel event socket follow-up.** #257 uses a routing socket, as configd, IPConfiguration,
 mDNSResponder and WLAN already do. The maintainer wants native Darwin `PF_SYSTEM` kernel events
-supported instead. Its viability study is in the nextbsd-kernel wiki
+supported. Its viability study is in the nextbsd-kernel wiki
 ([Kernel-Event-Socket-PF_SYSTEM](https://github.com/nextbsd/nextbsd-kernel/wiki/Kernel-Event-Socket-PF_SYSTEM)).
 #336 stays as the stopgap until that lands.
 
-**Patch numbering in nextbsd-kernel:**
-- #505 → `0062-kern_cons-mute-from-cninit-for-boot_mutemsgs.patch`
-- #410 (out of E2) would take the next free number when it is picked up
-
-Each patch is generated against `releng/15.1` with every earlier patch in `series` applied.
-
-**Merge-order conflicts to watch:**
-- #258, #243 and #69-F5 all touch `core.c`.
-- #243 and #69-F2/F3/F6 both touch `launchctl.c`, in different regions.
-- #322 and #323 edit the same heredoc in `build.sh`.
-
----
+**PRs opened for tickets outside E2.** These were opened during the mis-scoped first pass.
+The maintainer decides whether to keep or close them:
+- nextbsd [#538](https://github.com/nextbsd/nextbsd/pull/538) (#322, E12)
+- compat [#58](https://github.com/nextbsd/nextbsd-freebsd-compat/pull/58) (#281 PR-A, E12)
+- kernel [#291](https://github.com/nextbsd/nextbsd-kernel/pull/291) (#505, no epic)
 
 ## Per-ticket detail
 
@@ -143,6 +120,47 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
 - **Size and risk:** about 30-40 lines, low to medium risk. CI exercises it, because DHCP (the
   IPCFG markers) generates `RTM_NEWADDR`/`RTM_IFINFO` in PID 1 during boot.
 - **Acceptance:** drop the "unplug/replug Ethernet" check (it's hardware).
+
+### nextbsd#69: launchctl subcommand coverage audit
+
+- **Premise:** `version`, `print`, `kickstart`, `enable`/`disable` and `bootout` are launchctl 2.0
+  (macOS 10.10+). Its source was never released, so they're absent from launchd-842 rather than
+  unwired.
+- **Ticket's Tier 1:** load/unload `-w`, list and `bootstrap -S System` all work and are
+  CI-proven. The planned consumers (#281 shim, #397 Sharing pane) need only those plus start/stop.
+- **Done =** post the table below on #69 and close it as completed. No repo doc file, no tests.
+
+| Subcommand | Class | Note |
+|---|---|---|
+| load / unload (`-w -F -D`) | working | CI NTP/NFS/IPCFG markers |
+| bootstrap `-S System` | working | every boot |
+| list | working | LAUNCHCTL-LIST, DAEMON-STATE |
+| list `<label>`/`-x`, start, stop, remove, submit, setenv, unsetenv, getenv, export, getrusage, log, umask, shutdown, managerpid/uid/name, bstree, bslist | wired, untested | same transports CI proves |
+| limit (show) | works, cosmetic bug | FreeBSD rlimits ≥9 print "(null)" (`launchctl.c:3266-3276`) |
+| limit maxproc (set) | broken on FreeBSD | `kern.maxproc` is read-only (`ipc.c:502-525`) |
+| debug | silent no-op | START_SUSPENDED ignored by the `execve` path |
+| bsexec / bslist `<PID>` | broken | `task_for_pid` stubbed; `str2bsport` returns `1` as a port |
+| asuser, `-S Aqua/LoginWindow/Background`, `-D user` | unverified | needs per-user launchd |
+| stdout, stderr, singleuser | stubbed upstream | |
+| reload | missing upstream | |
+| version, print, kickstart, enable, disable, bootout, kill, blame, … | missing | launchctl 2.0 |
+
+- **Optional cleanup PR (userland, Wave 2):**
+  - F1: fix stale comments in `support/Makefile:44-53` and `launchctl_freebsd_compat.h:9-11`.
+  - F2: add FreeBSD rlimit names to `limlookup[]`, each under `#ifdef`.
+  - F3: make `str2bsport` return `MACH_PORT_NULL` with an "unsupported" message.
+- **Follow-up tickets (not E2):**
+  - F4: `limit maxproc` as PID 1.
+  - F5: `debug` support or a clear rejection (after #259's area settles).
+- **Won't-do unless a consumer appears:** launchctl 2.0 verbs, per-user sessions, real
+  `task_for_pid`.
+
+---
+
+## Out of E2: reference scoping only
+
+These tickets belong to E12 (#445) or to no epic. Their scoping is kept so that whoever picks them up
+later can start from it.
 
 ### nextbsd#322: gate `[init]` output behind verbose boot
 
@@ -234,40 +252,6 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
 - **Size and risk:** M, risk medium but contained. PR-B's own boot smoke runs the shim through
   SERVICE-LDCONFIG.
 
-### nextbsd#69: launchctl subcommand coverage audit
-
-- **Premise:** `version`, `print`, `kickstart`, `enable`/`disable` and `bootout` are launchctl 2.0
-  (macOS 10.10+). Its source was never released, so they're absent from launchd-842 rather than
-  unwired.
-- **Ticket's Tier 1:** load/unload `-w`, list and `bootstrap -S System` all work and are
-  CI-proven. The planned consumers (#281 shim, #397 Sharing pane) need only those plus start/stop.
-- **Done =** post the table below on #69 and close it as completed. No repo doc file, no tests.
-
-| Subcommand | Class | Note |
-|---|---|---|
-| load / unload (`-w -F -D`) | working | CI NTP/NFS/IPCFG markers |
-| bootstrap `-S System` | working | every boot |
-| list | working | LAUNCHCTL-LIST, DAEMON-STATE |
-| list `<label>`/`-x`, start, stop, remove, submit, setenv, unsetenv, getenv, export, getrusage, log, umask, shutdown, managerpid/uid/name, bstree, bslist | wired, untested | same transports CI proves |
-| limit (show) | works, cosmetic bug | FreeBSD rlimits ≥9 print "(null)" (`launchctl.c:3266-3276`) |
-| limit maxproc (set) | broken on FreeBSD | `kern.maxproc` is read-only (`ipc.c:502-525`) |
-| debug | silent no-op | START_SUSPENDED ignored by the `execve` path |
-| bsexec / bslist `<PID>` | broken | `task_for_pid` stubbed; `str2bsport` returns `1` as a port |
-| asuser, `-S Aqua/LoginWindow/Background`, `-D user` | unverified | needs per-user launchd |
-| stdout, stderr, singleuser | stubbed upstream | |
-| reload | missing upstream | |
-| version, print, kickstart, enable, disable, bootout, kill, blame, … | missing | launchctl 2.0 |
-
-- **Optional cleanup PR (userland, Wave 2):**
-  - F1: fix stale comments in `support/Makefile:44-53` and `launchctl_freebsd_compat.h:9-11`.
-  - F2: add FreeBSD rlimit names to `limlookup[]`, each under `#ifdef`.
-  - F3: make `str2bsport` return `MACH_PORT_NULL` with an "unsupported" message.
-- **Follow-up tickets (not E2):**
-  - F4: `limit maxproc` as PID 1.
-  - F5: `debug` support or a clear rejection (after #259's area settles).
-- **Won't-do unless a consumer appears:** launchctl 2.0 verbs, per-user sessions, real
-  `task_for_pid`.
-
 ### nextbsd#410: friendly kernel panic screen (out of E2)
 
 > Moved out of E2 by the maintainer on 2026-10-21. The design below is kept for whichever epic picks it up.
@@ -335,20 +319,11 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
 
 ---
 
-## Decisions needed from the maintainer
-
-Each question has a default. Wave 1 doesn't depend on any of them.
+## Decisions needed from the maintainer (E2)
 
 | # | Question | Default if no answer |
 |---|---|---|
-| 1 | #257: full PF_ROUTE port, or only silence the error (quiet skip)? | **Decided:** full port as a stopgap; native `PF_SYSTEM` is being investigated |
-| 2 | #243: land as dormant groundwork, or defer/close until a consumer exists? | **Defer** (not started) |
-| 3 | #243: delete `distill_fsevents()` or keep it under `#ifndef __FreeBSD__`? | Keep under `#ifndef` |
-| 4 | #164: remove from E2 and file a "launchd Sockets / fd passing" ticket? | Yes, defer |
-| 8 | #505: is "silent" measured from the kernel handoff (loader banner and countdown stay for CI)? | Yes |
-| 9 | #505: split loader silence, `login` `LOG_CONS` and splash into new tickets? | Yes |
-| 10 | #323: is `script(1)` + pty acceptable, versus a C helper for a `/dev/console` controlling tty? | `script(1)` |
-| 11 | #281: keep FreeBSD `onestart`-style verbs in the shim permanently? | Yes (CI uses them) |
-| 12 | #281: who runs the compat rebuild after PR-B merges? | Maintainer |
-| 13 | #69: is a comment on the ticket an acceptable deliverable? Any launchctl 2.0 verb wanted (even `version`)? | Comment; no 2.0 verbs |
-| 14 | Close #259 (fixed by #331) and #69 (after the audit comment)? | Maintainer closes |
+| 1 | #257: full PF_ROUTE port now? | **Decided:** yes, as a stopgap; native `PF_SYSTEM` is being studied |
+| 2 | #69: is a comment on the ticket an acceptable deliverable? Any launchctl 2.0 verb wanted (even `version`)? | Comment; no 2.0 verbs |
+| 3 | Close #259 (fixed by #331) and #69 (after the audit comment)? | Maintainer closes |
+| 4 | Keep or close the out-of-E2 PRs (#538, compat#58, kernel#291)? Fix the stale board Epic field on #410, #322, #323, #281, #164 and userland#243 to E12? | Maintainer |
