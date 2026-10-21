@@ -42,14 +42,14 @@ These facts constrain several of the tickets below.
 
 ## Scope
 
-**E2's scope is the sub-issues of #435.** Four of them are open: #69, userland#257, userland#258
-and userland#259.
+**E2's scope is the sub-issues of #435.** Five of them are open: #69, #505, userland#257,
+userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 
 > **Correction (2026-10-21).** The first version of this plan also took every Roadmap board
 > item whose **Epic** field says "E2 Boot & init". That field is stale. #410, #322, #323, #281,
 > #164 and userland#243 still carry it, but they are sub-issues of
 > [#445 E12 Research & deferred](https://github.com/nextbsd/nextbsd/issues/445). #505 has no
-> parent epic. Those tickets are **not E2 work**. Their scoping is kept at the bottom of this page
+> parent epic (it has since been added to E2). The other six tickets are **not E2 work**. Their scoping is kept at the bottom of this page
 > for reference only, under "Out of E2".
 
 ## Summary (E2)
@@ -59,12 +59,16 @@ and userland#259.
 | [userland#259](https://github.com/nextbsd/nextbsd-userland/issues/259) MACH_SEND_INVALID_DEST at boot | — | **Already fixed** by `2ad3cf8` / userland PR #331 | — | Close and link #331 |
 | [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | userland | PR [#335](https://github.com/nextbsd/nextbsd-userland/pull/335) | S | Merge |
 | [userland#257](https://github.com/nextbsd/nextbsd-userland/issues/257) PF_SYSTEM → PF_ROUTE | userland | PR [#336](https://github.com/nextbsd/nextbsd-userland/pull/336) | S–M | Merge as a stopgap; native `PF_SYSTEM` is being studied (below) |
+| [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel, overlays | PR [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291) (core; also exempts `RB_ASKNAME`) | S | Merge, then a comment-only overlays PR; split the loader and `login` parts into new tickets |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
 
 **Remaining E2 work after the two PRs merge:**
 1. Close #259, linking #331.
 2. Post the #69 audit on the ticket and close it.
 3. Optionally, one userland PR for the #69 cleanup (F1+F2+F3, `launchctl.c` only).
+4. After kernel#291 merges: a comment-only nextbsd-overlays PR for #505 (`nextbsd.conf:36-44`),
+   plus new tickets for the #505 parts that CI as-is can't take (loader silence, `login`
+   `LOG_CONS`, splash).
 
 **Kernel event socket follow-up.** #257 uses a routing socket, as configd, IPConfiguration,
 mDNSResponder and WLAN already do. The maintainer wants native Darwin `PF_SYSTEM` kernel events
@@ -72,11 +76,13 @@ supported. Its viability study is in the nextbsd-kernel wiki
 ([Kernel-Event-Socket-PF_SYSTEM](https://github.com/nextbsd/nextbsd-kernel/wiki/Kernel-Event-Socket-PF_SYSTEM)).
 #336 stays as the stopgap until that lands.
 
-**PRs opened for tickets outside E2.** These were opened during the mis-scoped first pass.
-The maintainer decides whether to keep or close them:
-- nextbsd [#538](https://github.com/nextbsd/nextbsd/pull/538) (#322, E12)
-- compat [#58](https://github.com/nextbsd/nextbsd-freebsd-compat/pull/58) (#281 PR-A, E12)
-- kernel [#291](https://github.com/nextbsd/nextbsd-kernel/pull/291) (#505, no epic)
+**Maintainer decisions on the out-of-E2 work (2026-10-21):**
+- #322 moved to [E8 Live media, images & installer](https://github.com/nextbsd/nextbsd/issues/441).
+  Its PR [nextbsd#538](https://github.com/nextbsd/nextbsd/pull/538) is kept.
+- #281 **closed as won't do**: NextBSD keeps FreeBSD's `service(8)`. compat PR #58 was closed
+  unmerged.
+- #505 added to E2. Its PR [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291)
+  is kept.
 
 ## Per-ticket detail
 
@@ -155,6 +161,31 @@ The maintainer decides whether to keep or close them:
 - **Won't-do unless a consumer appears:** launchctl 2.0 verbs, per-user sessions, real
   `task_for_pid`.
 
+### nextbsd#505: silent normal boot
+
+- **Board:** belongs to E2 but has no project item. Add it with Epic = E2.
+- **Current state:**
+  - The `boot_mutemsgs` mute (#363) starts at the copyright-banner SYSINIT (`kern_cons.c:142-151`),
+    so earlier kernel output and `-- Muting boot messages --` still print.
+  - It doesn't exempt `RB_SINGLE`.
+- **PR A, nextbsd-kernel `0062-kern_cons-mute-from-cninit-for-boot_mutemsgs.patch`:**
+  - In `cninit()`:
+    `cn_mute = (boothowto & (RB_MUTE|RB_MUTEMSGS)) != 0 && (boothowto & (RB_SINGLE|RB_VERBOSE|RB_ASKNAME)) == 0;`
+  - In `mute_console()`: add `RB_SINGLE` to the exemption mask.
+  - Panic still unmutes. No config change is needed.
+  - **Don't** switch to `boot_mute=YES`: `RB_MUTE` enables the vt splash and blocks text drawing,
+    which breaks `boot -v` on a framebuffer.
+- **PR B, nextbsd-overlays:** comment-only update of `rootfs/boot/loader.conf.d/nextbsd.conf:36-44`.
+  Leave `autoboot_delay` alone.
+- **Split into new tickets (not CI-safe as-is):**
+  - loader silence (CI needs the loader banner, countdown and `OK` prompt);
+  - dropping `LOG_CONS` from `login` (needs a compat patch mechanism, and removes a secondary CI
+    login signal);
+  - an optional splash image.
+- **The getty banner must stay;** CI requires it.
+- **Size and risk:** PR A is about 5 lines. CI exercises only the exempt (verbose) branch; a wrong
+  mask would mute CI and fail loudly.
+
 ---
 
 ## Out of E2: reference scoping only
@@ -162,7 +193,7 @@ The maintainer decides whether to keep or close them:
 These tickets belong to E12 (#445) or to no epic. Their scoping is kept so that whoever picks them up
 later can start from it.
 
-### nextbsd#322: gate `[init]` output behind verbose boot
+### nextbsd#322: gate `[init]` output behind verbose boot (now E8; PR #538)
 
 - **Correction to the ticket:** stock `start_init()` only ever passes `-s` to init, never `-v`.
   Matching `-v` in `$*` would silence the trace on verbose boots too, including CI. The live-ISO
@@ -198,32 +229,7 @@ later can start from it.
 - **Size and risk:** S–M, low risk. CI never boots `-s`, so it only shows that the ISO still builds
   and boots normally.
 
-### nextbsd#505: silent normal boot
-
-- **Board:** belongs to E2 but has no project item. Add it with Epic = E2.
-- **Current state:**
-  - The `boot_mutemsgs` mute (#363) starts at the copyright-banner SYSINIT (`kern_cons.c:142-151`),
-    so earlier kernel output and `-- Muting boot messages --` still print.
-  - It doesn't exempt `RB_SINGLE`.
-- **PR A, nextbsd-kernel `0062-kern_cons-mute-from-cninit-for-boot_mutemsgs.patch`:**
-  - In `cninit()`:
-    `cn_mute = (boothowto & (RB_MUTE|RB_MUTEMSGS)) != 0 && (boothowto & (RB_SINGLE|RB_VERBOSE|RB_ASKNAME)) == 0;`
-  - In `mute_console()`: add `RB_SINGLE` to the exemption mask.
-  - Panic still unmutes. No config change is needed.
-  - **Don't** switch to `boot_mute=YES`: `RB_MUTE` enables the vt splash and blocks text drawing,
-    which breaks `boot -v` on a framebuffer.
-- **PR B, nextbsd-overlays:** comment-only update of `rootfs/boot/loader.conf.d/nextbsd.conf:36-44`.
-  Leave `autoboot_delay` alone.
-- **Split into new tickets (not CI-safe as-is):**
-  - loader silence (CI needs the loader banner, countdown and `OK` prompt);
-  - dropping `LOG_CONS` from `login` (needs a compat patch mechanism, and removes a secondary CI
-    login signal);
-  - an optional splash image.
-- **The getty banner must stay;** CI requires it.
-- **Size and risk:** PR A is about 5 lines. CI exercises only the exempt (verbose) branch; a wrong
-  mask would mute CI and fail loudly.
-
-### nextbsd#281: retire rc.d, launchd-native `service`
+### nextbsd#281: retire rc.d, launchd-native `service` (closed, won't do)
 
 - **Already done:** `/etc/defaults/rc.conf` is gone. The compat build deletes base `/etc`
   (`nextbsd-freebsd-compat/.github/workflows/build.yml:125-130`).
@@ -326,4 +332,5 @@ later can start from it.
 | 1 | #257: full PF_ROUTE port now? | **Decided:** yes, as a stopgap; native `PF_SYSTEM` is being studied |
 | 2 | #69: is a comment on the ticket an acceptable deliverable? Any launchctl 2.0 verb wanted (even `version`)? | Comment; no 2.0 verbs |
 | 3 | Close #259 (fixed by #331) and #69 (after the audit comment)? | Maintainer closes |
-| 4 | Keep or close the out-of-E2 PRs (#538, compat#58, kernel#291)? Fix the stale board Epic field on #410, #322, #323, #281, #164 and userland#243 to E12? | Maintainer |
+| 4 | Fix the stale board Epic field on #410, #323, #164 and userland#243 to E12? | Maintainer |
+| 5 | #505: is "silent" measured from the kernel handoff (the loader banner and countdown stay for CI)? Split loader silence, `login` `LOG_CONS` and splash into new tickets? | Yes; yes |
