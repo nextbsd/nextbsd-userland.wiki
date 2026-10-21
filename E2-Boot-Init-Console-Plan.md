@@ -63,32 +63,25 @@ userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 | [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel | **Closed (done)** by [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291). The loader and `login` parts and the splash are out of scope | S | — |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
 
-**Status (2026-10-21, late):**
-- **Merged:** #336 (#257); kernel #291 (#505, closed).
-- **Closed:** #259 → follow-up #539. #69, with its audit posted and follow-ups filed.
-- **Open:** #258 → kernel PR [#297](https://github.com/nextbsd/nextbsd-kernel/pull/297) (devfs `EVFILT_VNODE`, Darwin path).
+**Status (autonomous run, 2026-10-21):**
 
-**New E2 tickets (Darwin / launchd-842 parity), not started:**
+**Merged:**
+- userland: #356, #357, #358, #360 (#353 `debug`), #361 (#354 PR 2), #362 (#354 PR 1), #363 (#354 PR 3 `pam_launchd`), #364 (#539 part A).
+- kernel: #299 (#298 `task_for_pid`), #301 (#300 `convert_port_to_task`), #302 (#539 part C).
 
-| Ticket | Repo | Topic | Size |
-|---|---|---|---|
-| [nextbsd#539](https://github.com/nextbsd/nextbsd/issues/539) | userland + kernel | Restore listener-port-rights RPC and Mach importance donation | L |
-| [kernel#298](https://github.com/nextbsd/nextbsd-kernel/issues/298) | kernel | `task_for_pid` in `compat/mach` | M |
-| [userland#351](https://github.com/nextbsd/nextbsd-userland/issues/351) | userland | `bsexec`/`bslist <PID>` fail cleanly | S |
-| [userland#352](https://github.com/nextbsd/nextbsd-userland/issues/352) | userland | `limit maxproc` as PID 1 | S |
-| [userland#353](https://github.com/nextbsd/nextbsd-userland/issues/353) | userland | `debug` / START_SUSPENDED | S–M |
-| [userland#354](https://github.com/nextbsd/nextbsd-userland/issues/354) | userland | Per-user launchd sessions | L |
-| [userland#355](https://github.com/nextbsd/nextbsd-userland/issues/355) | userland | launchctl cleanups | S |
-| [kernel#300](https://github.com/nextbsd/nextbsd-kernel/issues/300) | kernel | `convert_port_to_task()` real lookup + task refcounts (affects every Mach task call; riskiest item) | M |
-| [userland#359](https://github.com/nextbsd/nextbsd-userland/issues/359) | userland | Drop the `task_for_pid` stand-in; call the real trap (needs kernel#299 and #300) | S |
+**In progress:**
+- userland#359: real `task_for_pid` call.
+- kernel#303: `task_info`.
+- #539 part D: importance accounting, behind sysctl `mach.importance`, default 0.
+- #354 PR 4: StandardIO opt-in and a forwarding check in the `pam_launchd` probe.
 
-**Wave 1 PRs (2026-10-21, all green):**
-- userland [#356](https://github.com/nextbsd/nextbsd-userland/pull/356) (#355)
-- userland [#357](https://github.com/nextbsd/nextbsd-userland/pull/357) (#351)
-- userland [#358](https://github.com/nextbsd/nextbsd-userland/pull/358) (#352)
-- kernel [#299](https://github.com/nextbsd/nextbsd-kernel/pull/299) (#298)
+**Remaining:**
+- #539: part E (watch ports at exec), F (scheduling, default off) and G (userland assertion API).
+- #354: PR 5 (`pam_launchd` in `sshd`) and PR 6 (`pam_launchd` in `login`, the only CI-visible step).
 
-Baseline for launchd work: **launchd-842**, the vendored version. Newer launchd (launchctl 2.0) is out of scope.
+**Filed along the way:**
+- [kernel#303](https://github.com/nextbsd/nextbsd-kernel/issues/303) (E2).
+- [kernel#304](https://github.com/nextbsd/nextbsd-kernel/issues/304): cross-task Mach VM (E12, deferred).
 
 **Kernel event socket follow-up.** #257 uses a routing socket, as configd, IPConfiguration,
 mDNSResponder and WLAN already do. The maintainer wants native Darwin `PF_SYSTEM` kernel events
