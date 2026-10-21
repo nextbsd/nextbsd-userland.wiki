@@ -63,25 +63,25 @@ userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 | [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel | **Closed (done)** by [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291). The loader and `login` parts and the splash are out of scope | S | — |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
 
-**Status (autonomous run, 2026-10-21):**
+**Status (2026-10-21, end of the autonomous run): every E2 sub-issue is closed.**
 
-**Merged:**
-- userland: #356, #357, #358, #360 (#353 `debug`), #361 (#354 PR 2), #362 (#354 PR 1), #363 (#354 PR 3 `pam_launchd`), #364 (#539 part A).
-- kernel: #299 (#298 `task_for_pid`), #301 (#300 `convert_port_to_task`), #302 (#539 part C).
+**Maintainer step left before images ship it:** rebuild nextbsd-pkg, then the nextbsd ISO/IMG. They need `pam_launchd.so.6` to match the new `login` policy.
 
-**In progress:**
-- userland#359: real `task_for_pid` call.
-- kernel#303: `task_info`.
-- #539 part D: importance accounting, behind sysctl `mach.importance`, default 0.
-- #354 PR 4: StandardIO opt-in and a forwarding check in the `pam_launchd` probe.
+| Ticket | Delivered by |
+|---|---|
+| #539: listener-port-rights RPC and Mach importance | userland #364, #367, #371; kernel #302, #306, #307, #310, #311 (importance on by default), #312 (scheduling, `mach.importance_sched`, default off) |
+| userland#354: per-user launchd sessions | userland #361, #362, #363, #366, #368; kernel #313 (dead-name requests on send rights); overlays #20, #21 (`pam_launchd` in `sshd` and `login`) |
+| kernel#298: `task_for_pid` | kernel #299; userland #365 |
+| kernel#300: `convert_port_to_task` | kernel #301 |
+| kernel#303: `task_info` | kernel #305 |
+| kernel#308: task-name ports | kernel #309; userland #370 |
+| userland#351, #352, #353, #355 | userland #357, #358, #360, #356 |
+| userland#257, #258, #259, nextbsd#69, #505 | #336; kernel #297; #331; audit; kernel #291 |
 
-**Remaining:**
-- #539: part E (watch ports at exec), F (scheduling, default off) and G (userland assertion API).
-- #354: PR 5 (`pam_launchd` in `sshd`) and PR 6 (`pam_launchd` in `login`, the only CI-visible step).
-
-**Filed along the way:**
-- [kernel#303](https://github.com/nextbsd/nextbsd-kernel/issues/303) (E2).
-- [kernel#304](https://github.com/nextbsd/nextbsd-kernel/issues/304): cross-task Mach VM (E12, deferred).
+**Filed outside E2:**
+- [kernel#304](https://github.com/nextbsd/nextbsd-kernel/issues/304): cross-task Mach VM (E12).
+- [userland#369](https://github.com/nextbsd/nextbsd-userland/issues/369): libraries missing their declared dependencies, and an undefined `_CFThreadSetName` (E9).
+- [userland#372](https://github.com/nextbsd/nextbsd-userland/issues/372): Aqua/LoginWindow sessions for Gershwin's login window (E11).
 
 **Kernel event socket follow-up.** #257 uses a routing socket, as configd, IPConfiguration,
 mDNSResponder and WLAN already do. The maintainer wants native Darwin `PF_SYSTEM` kernel events
