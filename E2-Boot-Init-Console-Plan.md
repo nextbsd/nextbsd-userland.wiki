@@ -57,7 +57,7 @@ userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 | Ticket | Repo | Status | Size | Plan |
 |---|---|---|---|---|
 | [userland#259](https://github.com/nextbsd/nextbsd-userland/issues/259) MACH_SEND_INVALID_DEST at boot | — | **Already fixed** by `2ad3cf8` / userland PR #331 | — | Close and link #331 |
-| [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | userland | PR [#335](https://github.com/nextbsd/nextbsd-userland/pull/335) | S | Merge |
+| [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | **kernel** | **Redirected 2026-10-21 to the Darwin path:** a kernel patch makes devfs support `EVFILT_VNODE`, so Apple's launchd code works unchanged. The launchd-side skip (#335) was closed unmerged | S | Kernel PR |
 | [userland#257](https://github.com/nextbsd/nextbsd-userland/issues/257) PF_SYSTEM → PF_ROUTE | userland | PR [#336](https://github.com/nextbsd/nextbsd-userland/pull/336) | S–M | Merge as a stopgap; native `PF_SYSTEM` is being studied (below) |
 | [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel | **Closed (done)** by [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291). The loader and `login` parts and the splash are out of scope | S | — |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
@@ -93,16 +93,15 @@ supported. Its viability study is in the nextbsd-kernel wiki
   item is test infrastructure (won't-do), and it couldn't work anyway because stderr isn't on
   serial.
 
-### userland#258: console NOTE_REVOKE watch
+### userland#258: console NOTE_REVOKE watch (Darwin path, kernel fix)
 
-- **Root cause:** `jobmgr_init_session()` arms `EVFILT_VNODE`/`NOTE_REVOKE` on
-  `fileno(launchd_console)` (`core.c:7379-7381`, opened at `launchd.c:196-201`). FreeBSD devfs ttys
-  support only `EVFILT_READ`/`EVFILT_WRITE`, so the call fails with EINVAL.
-- **Fix:** wrap that `kevent_mod(...)` in `#ifndef __FreeBSD__`, with a comment explaining that on
-  FreeBSD getty and login revoke their own ttys. Leave the handler at `core.c:4492` as harmless dead
-  code. Say in the PR that an `EVFILT_READ`/`EV_EOF` substitute was considered and rejected (the fd
-  is write-only, and there's no real revoke scenario).
-- **Size and risk:** about 3 lines, very low risk. Every boot runs `jobmgr_init_session(System)`.
+- **Root cause (inherited from FreeBSD):**
+  - `devfs_kqfilter_f()` (`sys/fs/devfs/devfs_vnops.c:1004-1017`) sends every kqueue registration on a device to the driver.
+  - The tty driver (`sys/kern/tty.c:768-790`) accepts only READ/WRITE and returns EINVAL for anything else.
+  - The vnode layer already supports `EVFILT_VNODE`/`NOTE_REVOKE` (`vfs_subr.c:6251,6667-6683`); devfs just never routes there.
+- **Fix:** a nextbsd-kernel patch routes `EVFILT_VNODE` on devfs files to the vnode layer, as Darwin does. launchd's Apple code (`core.c:7379-7381`) stays unchanged.
+- **Superseded:** the launchd-side `#ifndef __FreeBSD__` skip (#335) was closed unmerged.
+- **CI coverage:** CI exercises the registration (launchd arms the watch on every boot), not an actual revoke.
 
 ### userland#257: monitor_networking_state() → PF_ROUTE
 
