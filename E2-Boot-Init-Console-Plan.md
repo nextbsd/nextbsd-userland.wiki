@@ -79,6 +79,14 @@ userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 | [userland#353](https://github.com/nextbsd/nextbsd-userland/issues/353) | userland | `debug` / START_SUSPENDED | S–M |
 | [userland#354](https://github.com/nextbsd/nextbsd-userland/issues/354) | userland | Per-user launchd sessions | L |
 | [userland#355](https://github.com/nextbsd/nextbsd-userland/issues/355) | userland | launchctl cleanups | S |
+| [kernel#300](https://github.com/nextbsd/nextbsd-kernel/issues/300) | kernel | `convert_port_to_task()` real lookup + task refcounts (affects every Mach task call; riskiest item) | M |
+| [userland#359](https://github.com/nextbsd/nextbsd-userland/issues/359) | userland | Drop the `task_for_pid` stand-in; call the real trap (needs kernel#299 and #300) | S |
+
+**Wave 1 PRs (2026-10-21, all green):**
+- userland [#356](https://github.com/nextbsd/nextbsd-userland/pull/356) (#355)
+- userland [#357](https://github.com/nextbsd/nextbsd-userland/pull/357) (#351)
+- userland [#358](https://github.com/nextbsd/nextbsd-userland/pull/358) (#352)
+- kernel [#299](https://github.com/nextbsd/nextbsd-kernel/pull/299) (#298)
 
 Baseline for launchd work: **launchd-842**, the vendored version. Newer launchd (launchctl 2.0) is out of scope.
 
