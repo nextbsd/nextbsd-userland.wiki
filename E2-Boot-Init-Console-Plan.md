@@ -52,7 +52,7 @@ These facts constrain several of the tickets below.
 | [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel, overlays | Valid; **add to the E2 board** | S (core) | Wave 1 (kernel), Wave 2 (overlays comment); split deferred parts |
 | [nextbsd#281](https://github.com/nextbsd/nextbsd/issues/281) retire rc.d / `service` shim | compat, userland, overlays | Valid, about half done | M | Wave 1 (compat), Wave 2 (userland shim), then a compat rebuild |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit, close; optional cleanup PR in Wave 2 |
-| [nextbsd#410](https://github.com/nextbsd/nextbsd/issues/410) friendly panic screen | kernel | Valid | S–M | **Needs design decisions**, then Wave 3 |
+| [nextbsd#410](https://github.com/nextbsd/nextbsd/issues/410) friendly panic screen | kernel | Valid | S–M | **Out of E2 (maintainer, 2026-10-21).** Design kept below for later |
 | [userland#243](https://github.com/nextbsd/nextbsd-userland/issues/243) WatchPaths / PathState | userland | Valid, but **no consumer left** | M | **Needs a decision**: groundwork now, or defer |
 | [nextbsd#164](https://github.com/nextbsd/nextbsd/issues/164) sshd socket activation | userland (+kernel) | **Blocked**: no fd passing | L | Recommend deferring out of E2 |
 
@@ -73,12 +73,24 @@ These facts constrain several of the tickets below.
 4. nextbsd-overlays: #281 PR-C (comment-only), optional
 5. nextbsd-userland: #69 cleanup PR (F1+F2+F3, `launchctl.c` only), optional
 
-**Wave 3 (after maintainer decisions):** #410 (kernel patch, numbered after #505's), and #243
-if approved.
+**Wave 3 (after maintainer decisions):** #243, if approved. #410 is out of E2.
+
+**Wave 1 PRs (opened 2026-10-21, all CI green):** userland
+[#335](https://github.com/nextbsd/nextbsd-userland/pull/335) (#258),
+[#336](https://github.com/nextbsd/nextbsd-userland/pull/336) (#257), nextbsd
+[#538](https://github.com/nextbsd/nextbsd/pull/538) (#322; also silences the `vfs.pivot` line), kernel
+[#291](https://github.com/nextbsd/nextbsd-kernel/pull/291) (#505; also exempts `RB_ASKNAME`), compat
+[#58](https://github.com/nextbsd/nextbsd-freebsd-compat/pull/58) (#281 PR-A).
+
+**Kernel event socket follow-up:** #257 uses a routing socket, as configd, IPConfiguration,
+mDNSResponder and WLAN already do. The maintainer wants native Darwin `PF_SYSTEM` kernel events
+supported instead. Its viability study is in the nextbsd-kernel wiki
+([Kernel-Event-Socket-PF_SYSTEM](https://github.com/nextbsd/nextbsd-kernel/wiki/Kernel-Event-Socket-PF_SYSTEM)).
+#336 stays as the stopgap until that lands.
 
 **Patch numbering in nextbsd-kernel:**
 - #505 → `0062-kern_cons-mute-from-cninit-for-boot_mutemsgs.patch`
-- #410 → `0063-vt-friendly-panic-screen.patch`
+- #410 (out of E2) would take the next free number when it is picked up
 
 Each patch is generated against `releng/15.1` with every earlier patch in `series` applied.
 
@@ -256,7 +268,9 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
 - **Won't-do unless a consumer appears:** launchctl 2.0 verbs, per-user sessions, real
   `task_for_pid`.
 
-### nextbsd#410: friendly kernel panic screen
+### nextbsd#410: friendly kernel panic screen (out of E2)
+
+> Moved out of E2 by the maintainer on 2026-10-21. The design below is kept for whichever epic picks it up.
 
 - **Asks for:** on a non-verbose panic, show an image (modelled on the Mac OS X 10.0 restart box)
   instead of text.
@@ -278,8 +292,7 @@ Each patch is generated against `releng/15.1` with every earlier patch in `serie
     `src-overlay/`.
 - **Size and risk:** S–M, low CI risk. It's build-only from CI's point of view: CI boots `-v` and
   never panics. The PR must state that rendering isn't exercised by CI.
-- **Blocked on decisions:** the wording and languages, the artwork, and default-on vs opt-in (see
-  below).
+- **Open when picked up:** the wording and languages, the artwork, and default-on vs opt-in.
 
 ### userland#243: native WatchPaths / KeepAlive.PathState
 
@@ -328,13 +341,10 @@ Each question has a default. Wave 1 doesn't depend on any of them.
 
 | # | Question | Default if no answer |
 |---|---|---|
-| 1 | #257: full PF_ROUTE port, or only silence the error (quiet skip)? | Full port |
+| 1 | #257: full PF_ROUTE port, or only silence the error (quiet skip)? | **Decided:** full port as a stopgap; native `PF_SYSTEM` is being investigated |
 | 2 | #243: land as dormant groundwork, or defer/close until a consumer exists? | **Defer** (not started) |
 | 3 | #243: delete `distill_fsevents()` or keep it under `#ifndef __FreeBSD__`? | Keep under `#ifndef` |
 | 4 | #164: remove from E2 and file a "launchd Sockets / fd passing" ticket? | Yes, defer |
-| 5 | #410: panic-screen wording and languages | **Blocks #410** |
-| 6 | #410: artwork (Mac-style power box vs NextBSD-branded); blank screen first? | **Blocks #410** |
-| 7 | #410: exempt single-user as well as verbose; `kern.vt.panic_screen` default on? | Exempt both; default on |
 | 8 | #505: is "silent" measured from the kernel handoff (loader banner and countdown stay for CI)? | Yes |
 | 9 | #505: split loader silence, `login` `LOG_CONS` and splash into new tickets? | Yes |
 | 10 | #323: is `script(1)` + pty acceptable, versus a C helper for a `/dev/console` controlling tty? | `script(1)` |
