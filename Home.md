@@ -16,6 +16,12 @@ wiki holds the cross-cutting design that spans components.
   identity provider (a glibc port of `nss_directory_services`); the implementation
   blueprint for the NSS piece above.
 
+## Epic plans
+
+- [E2 Boot, init & console — completion plan](E2-Boot-Init-Console-Plan) — epic
+  [nextbsd#435](https://github.com/nextbsd/nextbsd/issues/435): status, fixes, PR waves and open
+  decisions for the remaining E2 tickets.
+
 ## Related
 
 - The `/dev/ptmx` (new-pty inside the chroot) fix is designed in the
