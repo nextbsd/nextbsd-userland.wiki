@@ -21,6 +21,9 @@ wiki holds the cross-cutting design that spans components.
 - [E2 Boot, init & console — completion plan](E2-Boot-Init-Console-Plan) — epic
   [nextbsd#435](https://github.com/nextbsd/nextbsd/issues/435): status, fixes, PR waves and open
   decisions for the remaining E2 tickets.
+- [E4 Darwin kernel events (`PF_SYSTEM`) — completion plan](E4-Darwin-Kernel-Events-Plan): epic
+  [nextbsd#437](https://github.com/nextbsd/nextbsd/issues/437). Kernel phases K0–K4 and the userland
+  rework that moves configd, ipconfigd, mDNSResponder and launchd to Darwin's kernel-event path.
 
 ## Related
 
