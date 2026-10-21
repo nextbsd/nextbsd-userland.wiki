@@ -57,13 +57,14 @@ userland#258 and userland#259. The maintainer added #505 to E2 on 2026-10-21.
 | Ticket | Repo | Status | Size | Plan |
 |---|---|---|---|---|
 | [userland#259](https://github.com/nextbsd/nextbsd-userland/issues/259) MACH_SEND_INVALID_DEST at boot | — | **Already fixed** by `2ad3cf8` / userland PR #331 | — | Close and link #331 |
+| [nextbsd#539](https://github.com/nextbsd/nextbsd/issues/539) restore Apple's listener-port-rights RPC + Mach importance donation | userland, kernel | **New 2026-10-21.** Replaces the NextBSD skip that #331 used to fix #259 (now closed) | L | Scope first; the launchd-side stall fix can land before the kernel importance work |
 | [userland#258](https://github.com/nextbsd/nextbsd-userland/issues/258) console NOTE_REVOKE EINVAL | **kernel** | **Redirected 2026-10-21 to the Darwin path:** a kernel patch makes devfs support `EVFILT_VNODE`, so Apple's launchd code works unchanged. The launchd-side skip (#335) was closed unmerged | S | Kernel PR |
 | [userland#257](https://github.com/nextbsd/nextbsd-userland/issues/257) PF_SYSTEM → PF_ROUTE | userland | PR [#336](https://github.com/nextbsd/nextbsd-userland/pull/336) | S–M | Merge as a stopgap; native `PF_SYSTEM` is being studied (below) |
 | [nextbsd#505](https://github.com/nextbsd/nextbsd/issues/505) silent normal boot | kernel | **Closed (done)** by [nextbsd-kernel#291](https://github.com/nextbsd/nextbsd-kernel/pull/291). The loader and `login` parts and the splash are out of scope | S | — |
 | [nextbsd#69](https://github.com/nextbsd/nextbsd/issues/69) launchctl coverage audit | userland | Audit done (below) | S | Post the audit and close; optional cleanup PR (F1–F3) |
 
 **Remaining E2 work after the two PRs merge:**
-1. Close #259, linking #331.
+1. ~~Close #259~~ (closed 2026-10-21). The Darwin-parity follow-up is #539.
 2. Post the #69 audit on the ticket and close it.
 3. Optionally, one userland PR for the #69 cleanup (F1+F2+F3, `launchctl.c` only).
 4. ~~#505 follow-ups~~: #505 closed on 2026-10-21; the maintainer chose not to pursue the remaining parts.
