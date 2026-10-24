@@ -38,8 +38,9 @@ wiki holds the cross-cutting design that spans components.
   [prior art](E21-Audit-4-Prior-Art).
 
 - [E22 Source split — direction](E22-Source-Split-Direction): **direction only, no audits or epic yet.**
-  Replacing `freebsd-src` with NextBSD's own repos (toolchain, kernel, kernel extensions, graphics,
-  userland), each owning its upstream paths, with a sync script and skill per repo. E21 builds toward it.
+  Replacing `freebsd-src` with NextBSD's own repos (toolchain, kernel, kernel extensions, graphics, and
+  a FreeBSD base repo), each owning its upstream paths and syncing straight from upstream FreeBSD, with a
+  sync script and skill per repo. The `nextbsd/freebsd-src` fork goes away. E21 builds toward it.
 
 ## Related
 

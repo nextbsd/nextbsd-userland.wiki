@@ -263,7 +263,8 @@ E21 must not scaffold anything E22 would have to undo:
    its directory; nothing else about the kext changes.
 3. **No new hard-coded `freebsd-src` paths in workflows.** The new nextbsd-kernel-extensions workflow
    reads source locations from the kext directories. The `freebsd-src` checkout it uses for now comes
-   from one place: today the toolchain image, later `nextbsd/freebsd-src` as an import mirror.
+   from one place: today the toolchain image. In E22 `nextbsd/freebsd-src` goes away and module source
+   is imported from upstream FreeBSD into the kext directories.
 4. **The toolchain is referenced by image tag only.** In E22 it becomes nextbsd-toolchain, built from
    `llvm-project` rather than from `freebsd-src`'s copy, so nothing in E21 should depend on Clang
    coming from `freebsd-src`.
