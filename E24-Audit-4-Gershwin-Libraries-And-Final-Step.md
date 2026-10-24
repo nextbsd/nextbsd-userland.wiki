@@ -423,7 +423,7 @@ Menu's `FileManager1` calls to NSWorkspace (D1, D2). Sharing: drop the `avahi-pu
 8. `pkglist.txt` becomes:
    ```
    # Runtime packages for Gershwin on NextBSD, from the NextBSD repo only.
-   NextBSD-xlibre     # server + evdev/joystick/keyboard/mouse/synaptics/vmmouse/scfb/vesa, xdotool, xset, setxkbmap, xinput (E23 #570)
+   NextBSD-xlibre     # server + evdev/joystick/keyboard/mouse/synaptics/vmmouse/scfb/vesa, xdotool, xset, setxkbmap, xinput (E23 nextbsd-xlibre#5)
    NextBSD-mesa       # replaces mesa-dri (E23)
    ```
    - Drop `git` (B1);

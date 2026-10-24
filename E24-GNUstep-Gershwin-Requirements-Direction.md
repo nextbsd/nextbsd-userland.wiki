@@ -74,9 +74,9 @@ In build order (all built by hand):
 | **nextbsd-userland** | Darwin layer, plus Apple's **libxml2, libxslt, libffi, curl** (D4), ICU 76.1 with the Q2 fixes, and `launch_activate_socket()` for CUPS | `NextBSD-userland` | Exists; additions |
 | **nextbsd-contrib** | **squashfs-tools-ng + squashfuse** (AppImage integration; with libfuse3, zstd, lz4), nano or pico | `NextBSD-contrib` | Exists; additions |
 | **nextbsd-toolchain** (renamed from nextbsd-kernel-toolchain) | Also publishes the on-machine toolchain: clang/lld 19.1.7 running *on NextBSD*, LLVM binutils, gmake, pkgconf, **Apple's Git 2.50.1 (client only)**; cmake and autotools as extras. Default on Gershwin images only (D11) | `NextBSD-toolchain` | New package (not yet in nextbsd-kernel-toolchain#10) |
-| **nextbsd-xlibs** (E23) | Plus from E24: `xcb-util*`, `libXcomposite`, `libXft`, **`libXcursor`**, **pixman** (moved from xlibre), **expat**, freetype (no libpng), fontconfig | `NextBSD-xlibs` | E23 [#564](https://github.com/nextbsd/nextbsd/issues/564) |
-| **nextbsd-mesa** (E23) | Plus **libGLU** (mesa/glu 9.0.3): two Gershwin apps and libs-quartzcore use it | `NextBSD-mesa` | E23 [#565](https://github.com/nextbsd/nextbsd/issues/565) |
-| **nextbsd-xlibre** (E23) | Plus the `xrandr` tool | `NextBSD-xlibre` | E23 [#570](https://github.com/nextbsd/nextbsd/issues/570) |
+| **nextbsd-xlibs** (E23) | Plus from E24: `xcb-util*`, `libXcomposite`, `libXft`, **`libXcursor`**, **pixman** (moved from xlibre), **expat**, freetype (no libpng), fontconfig | `NextBSD-xlibs` | E23 [nextbsd-xlibs#3](https://github.com/nextbsd/nextbsd-xlibs/issues/3) |
+| **nextbsd-mesa** (E23) | Plus **libGLU** (mesa/glu 9.0.3): two Gershwin apps and libs-quartzcore use it | `NextBSD-mesa` | E23 [nextbsd-mesa#1](https://github.com/nextbsd/nextbsd-mesa/issues/1) |
+| **nextbsd-xlibre** (E23) | Plus the `xrandr` tool | `NextBSD-xlibre` | E23 [nextbsd-xlibre#5](https://github.com/nextbsd/nextbsd-xlibre/issues/5) |
 | **nextbsd-gnustep-support** (new) | What GNUstep needs: jpeg-turbo 3.2.0, libpng 1.6.59, libtiff 4.7.2, giflib 6.1.3, GnuTLS 3.8.13 (+ nettle, gmp), cairo 1.18.6, **libsndfile 1.2.2** + libao 1.2.0 (sound), sqlite 3.54.1, **flite** (trimmed) and **FFmpeg** (trimmed). About 13–15 MiB without flite/FFmpeg, against 510 MiB of FreeBSD packages | `NextBSD-gnustep-support` | New repo |
 | **nextbsd-printing-support** (new) | Apple's CUPS 2.3.4 (D5), with filters and drivers later | `NextBSD-printing-support` | New repo |
 | **nextbsd-gershwin-support** (new) | What only Gershwin uses: **wget** (minimal; D8), **xdotool**, **lcms2** (Color pane), **sqlite3** if only Gershwin needs it (PackageManager), and later libvncserver/FreeRDP if RemoteDesktop returns | `NextBSD-gershwin-support` | New repo |
@@ -216,13 +216,13 @@ Epic [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574) (2026-10-24). 
 | 4 | liblaunch `launch_activate_socket()` | [nextbsd-userland#445](https://github.com/nextbsd/nextbsd-userland/issues/445) |
 | 5 | squashfs tools (+ libfuse3, zstd, lz4) | [nextbsd-contrib#9](https://github.com/nextbsd/nextbsd-contrib/issues/9) |
 | 6 | `NextBSD-toolchain` (clang 19.1.7, gmake, pkgconf, Apple Git) | [nextbsd-toolchain#16](https://github.com/nextbsd/nextbsd-toolchain/issues/16) |
-| 7–8 | E23 additions | comments on [#564](https://github.com/nextbsd/nextbsd/issues/564), [#566](https://github.com/nextbsd/nextbsd/issues/566), [#565](https://github.com/nextbsd/nextbsd/issues/565) |
-| 9 | gnustep-support scaffold + core libraries | [nextbsd#575](https://github.com/nextbsd/nextbsd/issues/575) |
-| 9 | cairo | [nextbsd#576](https://github.com/nextbsd/nextbsd/issues/576) |
-| 9 | flite + FFmpeg | [nextbsd#577](https://github.com/nextbsd/nextbsd/issues/577) |
-| 10 | Apple CUPS | [nextbsd#578](https://github.com/nextbsd/nextbsd/issues/578) |
-| 11 | nextbsd-gershwin-support: wget, lcms2 | [nextbsd#579](https://github.com/nextbsd/nextbsd/issues/579) |
-| 11 | xdotool | [nextbsd#580](https://github.com/nextbsd/nextbsd/issues/580) |
+| 7–8 | E23 additions | comments on [nextbsd-xlibs#3](https://github.com/nextbsd/nextbsd-xlibs/issues/3), [nextbsd-xlibre#1](https://github.com/nextbsd/nextbsd-xlibre/issues/1), [nextbsd-mesa#1](https://github.com/nextbsd/nextbsd-mesa/issues/1) |
+| 9 | gnustep-support scaffold + core libraries | [nextbsd-gnustep-support#1](https://github.com/nextbsd/nextbsd-gnustep-support/issues/1) |
+| 9 | cairo | [nextbsd-gnustep-support#2](https://github.com/nextbsd/nextbsd-gnustep-support/issues/2) |
+| 9 | flite + FFmpeg | [nextbsd-gnustep-support#3](https://github.com/nextbsd/nextbsd-gnustep-support/issues/3) |
+| 10 | Apple CUPS | [nextbsd-printing-support#1](https://github.com/nextbsd/nextbsd-printing-support/issues/1) |
+| 11 | nextbsd-gershwin-support: wget, lcms2 | [nextbsd-gershwin-support#1](https://github.com/nextbsd/nextbsd-gershwin-support/issues/1) |
+| 11 | xdotool | [nextbsd-gershwin-support#2](https://github.com/nextbsd/nextbsd-gershwin-support/issues/2) |
 | 13 | Packages | [nextbsd-pkg#27](https://github.com/nextbsd/nextbsd-pkg/issues/27) |
 | 14 | Final step (Gershwin repos) | [nextbsd#581](https://github.com/nextbsd/nextbsd/issues/581) |
 
@@ -244,8 +244,8 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
    Extends nextbsd-toolchain#10.
 
 **P1, E23 additions** (comments on the E23 tickets)
-7. nextbsd-xlibs (#564): libXcursor, expat, pixman moved from xlibre (#566), freetype without libpng.
-8. nextbsd-mesa (#565): libGLU 9.0.3.
+7. nextbsd-xlibs (nextbsd-xlibs#3): libXcursor, expat, pixman moved from xlibre (nextbsd-xlibre#1), freetype without libpng.
+8. nextbsd-mesa (nextbsd-mesa#1): libGLU 9.0.3.
 
 **P2, nextbsd-gnustep-support**
 9. Repo scaffold (as nextbsd-xlibs), then the libraries in the audit's tier order: libffi aside (D4), giflib, jpeg,

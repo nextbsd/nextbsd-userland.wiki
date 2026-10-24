@@ -25,7 +25,7 @@ Epic: nextbsd/nextbsd#574. Direction page: `E24-GNUstep-Gershwin-Requirements-Di
 | Build order | Depends **only on nextbsd-xlibs** (if pixman moves there). Not on nextbsd-mesa, not on nextbsd-xlibre. |
 | **Q2 ICU** | swift-foundation-icu as NextBSD builds it **exports the standard, unprefixed, unversioned ICU C API** (it's built with `U_DISABLE_RENAMING=1`). The fix is small, in nextbsd-userland:<br>• `icu-uc`/`icu-i18n`/`icu-io` `.pc` files;<br>• a `unicode/` compat include directory;<br>• `U_DISABLE_RENAMING=1` made the installed headers' default.<br>No `libicuuc`/`libicui18n` names. **Also: the library is actually ICU 76.1, not 74.** |
 | **Q3 TLS** | **Keep GnuTLS** (minimal). gnustep-base's TLS (`GSTLS`, which NSURLConnection/NSStream/NSFileHandle use for https) is GnuTLS-only. The OpenSSL bundle was removed in 1.25.0, and Gershwin uses NSURLConnection heavily. Base OpenSSL keeps serving curl (NSURLSession). |
-| **Q5 pixman** | **Move pixman to nextbsd-xlibs.** Also needed in xlibs: an expat answer for fontconfig, freetype built without libpng, and `libXcursor` (libs-back uses it, and it isn't in #564's list). |
+| **Q5 pixman** | **Move pixman to nextbsd-xlibs.** Also needed in xlibs: an expat answer for fontconfig, freetype built without libpng, and `libXcursor` (libs-back uses it, and it isn't in nextbsd-xlibs#3's list). |
 
 ---
 
@@ -66,7 +66,7 @@ Where they come from:
   - `libz` (`zlib.pc`), `libbz2` (`bzip2.pc`), `liblzma` (`liblzma.pc`), `libcrypto`/`libssl` (`openssl.pc`) and `iconv` in libc;
   - `libbsdxml.so.4`, which is expat 2.7.5 under the name `bsdxml.h`, with standard `XML_*` symbols;
   - `libzstd` and `sqlite3` only as **private** libraries (`libprivatezstd`, `libprivatesqlite3`, with headers under `/usr/include/private/`).
-- **E23** = nextbsd-xlibs (the plan, and #564).
+- **E23** = nextbsd-xlibs (the plan, and nextbsd-xlibs#3).
 - **here** = nextbsd-gnustep-support.
 
 | Library | Dependencies |
@@ -279,7 +279,7 @@ Configure line:
 
 ## 5. Q5: pixman, and the other cross-repo dependencies
 
-**Recommendation: move pixman from nextbsd-xlibre (#566) to nextbsd-xlibs (#564).**
+**Recommendation: move pixman from nextbsd-xlibre (nextbsd-xlibre#1) to nextbsd-xlibs (nextbsd-xlibs#3).**
 
 **Why:**
 - pixman has no X dependency at all (`libc`, `libm`, `libthr`) [V FreeBSD shlibs].
@@ -290,14 +290,14 @@ Configure line:
   - at runtime, **`NextBSD-gnustep-support` would require `NextBSD-xlibre`** (the X server package) just for `libpixman-1.so.0`. That's wrong if X ever becomes optional (D13).
 - **Cost:** none. It's one meson component (0.46.4) moved earlier in the order. xlibre still builds after xlibs and sees it.
 
-**Other cross-repo dependencies to settle in nextbsd-xlibs (#564):**
+**Other cross-repo dependencies to settle in nextbsd-xlibs (nextbsd-xlibs#3):**
 
 | Need | From | Note |
 |---|---|---|
 | X11, Xext, Xrender, xcb (with the render and shm libraries, which libxcb builds by default) | xlibs | already planned |
 | **freetype ≥ 2.10** | xlibs | Build it **without libpng**, as E23 audit 3 says, so xlibs doesn't need this repo's libpng (that would be a cycle). Cost: colour bitmap glyphs (CBDT/sbix emoji) don't render [I]. If they're ever wanted, move **libpng** into xlibs as well (it needs only base zlib). |
 | **fontconfig ≥ 2.13** (2.18.3 planned) | xlibs | It **needs an XML parser**: 2.18.3 has `-Dxml-backend` (`auto`, `expat` or `libxml2`) [V `meson.options:20`]. libxml2 lives here, which would be a cycle. Options:<br>(a) a build-only shim in the xlibs sysroot: `expat.h` → `#include <bsdxml.h>`, plus `expat.pc` → `-lbsdxml`. Base `libbsdxml.so.4` is expat 2.7.5 with standard `XML_*` names [V], but `libbsdxml(3)` says it's for base use only [I];<br>(b) build upstream **expat** in xlibs (small, CMake/autotools).<br>**Recommend (b)**, the cleaner of the two. Also needs `gperf` on the build host (audit 3). |
-| **libXcursor** | xlibs | **Missing from #564's list.** libs-back uses it for colour cursors (`AC_CHECK_LIB(Xcursor, XcursorImageCreate)`; optional and silent) [V]. Add it to #564 |
+| **libXcursor** | xlibs | **Missing from nextbsd-xlibs#3's list.** libs-back uses it for colour cursors (`AC_CHECK_LIB(Xcursor, XcursorImageCreate)`; optional and silent) [V]. Add it to nextbsd-xlibs#3 |
 | libXmu, libXt, libXfixes, libXrandr, libXft | xlibs | libs-back checks for all of them [V]; all already planned |
 | pixman | xlibs | this section |
 | libGL/GLX | mesa | libs-back's GLX (a GNUstep build need, not this repo's) [V] |

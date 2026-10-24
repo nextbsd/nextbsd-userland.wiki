@@ -161,22 +161,22 @@ transferred.
 | 1 | Host build tools for Intel (`mesa_clc`) | [nextbsd-toolchain#11](https://github.com/nextbsd/nextbsd-toolchain/issues/11) |
 | 2 | Tiny static LLVM for llvmpipe | [nextbsd-toolchain#12](https://github.com/nextbsd/nextbsd-toolchain/issues/12) |
 | 3 | meson/cmake/autotools in the image | [nextbsd-toolchain#13](https://github.com/nextbsd/nextbsd-toolchain/issues/13) |
-| 4 | nextbsd-xlibs scaffold | [nextbsd#562](https://github.com/nextbsd/nextbsd/issues/562) |
-| 5 | libdrm 2.4.134 + render-node fix | [nextbsd#563](https://github.com/nextbsd/nextbsd/issues/563) |
-| 6 | X client libraries | [nextbsd#564](https://github.com/nextbsd/nextbsd/issues/564) |
-| 7–8 | nextbsd-mesa: libglvnd + Mesa 26.2.5 | [nextbsd#565](https://github.com/nextbsd/nextbsd/issues/565) |
-| 9 | nextbsd-xlibre scaffold, server-support libs, xkb | [nextbsd#566](https://github.com/nextbsd/nextbsd/issues/566) |
-| 10 | Input stack + evdev policy | [nextbsd#567](https://github.com/nextbsd/nextbsd/issues/567) (related: [nextbsd#482](https://github.com/nextbsd/nextbsd/issues/482)) |
-| 11 | XLibre server 25.2.2 | [nextbsd#568](https://github.com/nextbsd/nextbsd/issues/568) |
-| 12 | Input and video drivers | [nextbsd#569](https://github.com/nextbsd/nextbsd/issues/569) |
-| 13 | Tools | [nextbsd#570](https://github.com/nextbsd/nextbsd/issues/570) |
+| 4 | nextbsd-xlibs scaffold | [nextbsd-xlibs#1](https://github.com/nextbsd/nextbsd-xlibs/issues/1) |
+| 5 | libdrm 2.4.134 + render-node fix | [nextbsd-xlibs#2](https://github.com/nextbsd/nextbsd-xlibs/issues/2) |
+| 6 | X client libraries | [nextbsd-xlibs#3](https://github.com/nextbsd/nextbsd-xlibs/issues/3) |
+| 7–8 | nextbsd-mesa: libglvnd + Mesa 26.2.5 | [nextbsd-mesa#1](https://github.com/nextbsd/nextbsd-mesa/issues/1) |
+| 9 | nextbsd-xlibre scaffold, server-support libs, xkb | [nextbsd-xlibre#1](https://github.com/nextbsd/nextbsd-xlibre/issues/1) |
+| 10 | Input stack + evdev policy | [nextbsd-xlibre#2](https://github.com/nextbsd/nextbsd-xlibre/issues/2) (related: [nextbsd#482](https://github.com/nextbsd/nextbsd/issues/482)) |
+| 11 | XLibre server 25.2.2 | [nextbsd-xlibre#3](https://github.com/nextbsd/nextbsd-xlibre/issues/3) |
+| 12 | Input and video drivers | [nextbsd-xlibre#4](https://github.com/nextbsd/nextbsd-xlibre/issues/4) |
+| 13 | Tools | [nextbsd-xlibre#5](https://github.com/nextbsd/nextbsd-xlibre/issues/5) |
 | 14 | NextBSD-xlibs/-mesa/-xlibre packages | [nextbsd-pkg#25](https://github.com/nextbsd/nextbsd-pkg/issues/25) |
 | 14 (D14) | Base provides the X stack to pkg | [nextbsd-pkg#26](https://github.com/nextbsd/nextbsd-pkg/issues/26) |
 | 15 | `/usr/X11` ldconfig hints and paths | [nextbsd-overlays#22](https://github.com/nextbsd/nextbsd-overlays/issues/22) |
 | 16 | NextBSD-everything decision | [nextbsd#571](https://github.com/nextbsd/nextbsd/issues/571) |
 | 17 | NVIDIA drops its bundled `libgbm` | [nextbsd-kernel-extensions-nvidia#2](https://github.com/nextbsd/nextbsd-kernel-extensions-nvidia/issues/2) |
 | 18 | Retire nextbsd-ports | [nextbsd#572](https://github.com/nextbsd/nextbsd/issues/572) |
-| Later | Vulkan, lavapipe, zink | [nextbsd#573](https://github.com/nextbsd/nextbsd/issues/573) |
+| Later | Vulkan, lavapipe, zink | [nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2) |
 
 ## Phases
 
