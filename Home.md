@@ -52,6 +52,11 @@ wiki holds the cross-cutting design that spans components.
   [XLibre & X stack](E23-Audit-3-XLibre-X-Stack) ·
   [prior art & layout](E23-Audit-4-Prior-Art-Layout).
 
+- [E24 GNUstep & Gershwin requirements — direction](E24-GNUstep-Gershwin-Requirements-Direction): epic
+  [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); **direction only, audits pending.** Where each of the
+  `nextbsd.txt` requirements lands (E23 repos, nextbsd-userland, nextbsd-contrib, base, E15, or new
+  `nextbsd-gnustep-support` / `nextbsd-gershwin-support` repos) and which NextBSD package ships it.
+
 ## Related
 
 - The `/dev/ptmx` (new-pty inside the chroot) fix is designed in the
