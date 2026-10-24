@@ -19,6 +19,19 @@ new row 44.
 - Darwin components come from Apple's sources where Apple ships them;
 - builds run by hand, in order, after E23's repos.
 
+## End state: no FreeBSD repo file
+
+When this epic is done, **the Gershwin NextBSD target no longer ships or uses FreeBSD's pkg repo file**
+(`FreeBSD.conf`, `pkg.FreeBSD.org`). Everything in `nextbsd.txt`, and in gershwin-desktop's
+`targets/nextbsd/pkglist.txt`, comes from NextBSD packages built from source. This matches the base image
+rule that `FreeBSD.conf` is never shipped ([nextbsd#545](https://github.com/nextbsd/nextbsd/issues/545),
+[pkg design](https://github.com/nextbsd/nextbsd-pkg/wiki/NextBSD-pkg-only-from-NextBSD)). Users can still add
+a FreeBSD repo themselves.
+
+That needs changes in the Gershwin repos, which E24 tracks as its last step:
+- gershwin-developer's bootstrap installs from the NextBSD repo only;
+- gershwin-desktop's `targets/nextbsd/pkglist.txt` and its image build drop the FreeBSD repo file.
+
 ## Repos and packages
 
 | Repo | Holds (for these requirements) | NextBSD package | Status |
