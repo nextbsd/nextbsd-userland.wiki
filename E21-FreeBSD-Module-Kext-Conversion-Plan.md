@@ -85,7 +85,8 @@ Other principles:
 
 **CI and lockstep** (audit 2):
 - **Kexts are not rebuilt on ordinary kernel merges.** The kernel only dispatches `kernel-updated`
-  on a toolchain bump. Today the kernel's `continuous` release is from 10-23 and the kexts' from 10-21,
+  on a toolchain bump. (The maintainer has decided to keep it that way and add a manual full-chain
+  rebuild instead; see P0 step 1.) Today the kernel's `continuous` release is from 10-23 and the kexts' from 10-21,
   about 10 kernel merges apart. This is the root cause of
   [kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) and
   [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12).
@@ -146,7 +147,7 @@ also moves there; anything left in today's repo follows the rename into the grap
 | N1–N2 | Create the NVIDIA repo; build against published graphics kexts | [nextbsd#547](https://github.com/nextbsd/nextbsd/issues/547) |
 | N3 | `NextBSD-kernel-extensions-nvidia` package | [nextbsd-pkg#22](https://github.com/nextbsd/nextbsd-pkg/issues/22) |
 | N4 | NVIDIA consumers point at the new repo; old job removed | [nextbsd#548](https://github.com/nextbsd/nextbsd/issues/548) |
-| 1 | Kernel dispatches on every main publish | [nextbsd-kernel#324](https://github.com/nextbsd/nextbsd-kernel/issues/324) |
+| 1 | Chain rebuilds only on upstream change or a manual full-chain run | [nextbsd-kernel#324](https://github.com/nextbsd/nextbsd-kernel/issues/324) |
 | 2 | `ci/prepare-src.sh` used by kext builds at the dispatched sha | [nextbsd-kernel#325](https://github.com/nextbsd/nextbsd-kernel/issues/325) |
 | 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) |
 | 3b | Image lanes refuse a mismatch | [nextbsd#549](https://github.com/nextbsd/nextbsd/issues/549) |
@@ -204,12 +205,17 @@ N3. **Package `NextBSD-kernel-extensions-nvidia`,** a dependency of `NextBSD-eve
 N4. **Point the consumers at the new repo,** failing loudly: nextbsd-pkg, nextbsd `build.sh`, the PR
     lanes. Then delete the NVIDIA job and tools from today's repo.
 
-### P0 — lockstep fixes before the split (fixes #46 and pkg#12 at the root)
+### P0 — lockstep fixes before the split (#46 and pkg#12: skew becomes visible and blocked)
 Bug fixes only: no repo is renamed and no code is removed.
 
-1. **Kernel:** dispatch `kernel-updated` on **every** main publish, with `{sha, run_id, fbsd_sha}`.
-   Limit `push` to main and add `concurrency`, so PRs no longer build twice. (NVIDIA is triggered by
-   the graphics publish instead, N2.)
+1. **Chain rebuilds only on an upstream change or a manual run** (maintainer decision). A merge into
+   nextbsd-kernel does **not** rebuild the downstream repos. The chain (freebsd-src → toolchain →
+   kernel and base → kexts, NVIDIA, contrib, userland) runs only when freebsd-src's daily sync sees
+   `releng/15.1` move, as today, or when the maintainer starts it by hand. A `force` input on
+   freebsd-src's `sync-fork.yml` dispatches `upstream-updated` regardless. Also limit nextbsd-kernel's
+   `push` trigger to main and add `concurrency`, so PRs no longer build twice. After a kernel merge,
+   the kexts are deliberately stale until the chain runs; step 3's build-ID check makes packaging and
+   images refuse that mismatch instead of shipping it. (NVIDIA is triggered by the graphics publish, N2.)
 2. **Kernel:** extract the source preparation (patches, `src-overlay/`, config) into
    `ci/prepare-src.sh`. The kext repo runs it at the dispatched `sha`.
 3. **Kernel and kext repo:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
