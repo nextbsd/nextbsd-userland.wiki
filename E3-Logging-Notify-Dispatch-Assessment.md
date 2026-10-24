@@ -274,3 +274,28 @@ Steps 1–4 make up the silent-boot deliverable, and none of them touches libdis
 - **`status:parked`:** userland#188, nextbsd#379, userland#141, each with a comment giving the unpark condition.
 - **Closed as not planned (`wontfix`):** userland#149, userland#312.
 - **Ordering and dependency comments:** nextbsd#541 and nextbsd#540.
+
+## Completed 2026-10-22
+
+All merged to nextbsd-userland `main`. Each one passed the existing CI as-is (build plus amd64/arm64 boot smoke).
+
+| Ticket | PR | Note |
+|---|---|---|
+| nextbsd#541 launchd log drain | #379 | |
+| nextbsd#540 silent boot | #380, #381 | A: verbose = `debug.bootverbose` or `RB_SINGLE` (launchctl-842's `-v`/`-s` rule); B: no video getty while Gershwin loginwindow is loaded |
+| userland#169 klog_in / udp_in / vnode monitor | #383, #385 | #385: launchd no longer opens `/dev/klog` (only one reader allowed), so syslogd's klog_in can |
+| userland#145 libIOKit → base libnv | #384 | libxpc's private `nvlist_*` are now hidden |
+| userland#188 libnotify os_alloc_once | #386 | CI passed twice on both arches. It was also the root cause of #160's `notify_register_dispatch` failure |
+| nextbsd#160 hostnamed notify | #382 | Passed only once rebased onto #386 |
+| userland#378 SIGHUP reload | #387 | Apple's signal source restored |
+
+**Still open, parked:**
+- nextbsd#379: waits for pam_launchd to be wired into the PAM stack.
+- userland#141: waits for a run-loop consumer (GNUstep).
+- userland#388 (new): SIGHUP reset races NextBSD's inline message output. Rare: only newsyslog sends SIGHUP.
+
+**Needs maintainer verification on hardware** (CI always boots `-v`):
+- Silent normal boot.
+- `boot -s`.
+- loginwindow mode.
+- Kernel and launchd lines appear in `/var/log/system.log`.
