@@ -222,7 +222,7 @@ Side effects to accept:
 21. Grow the mapping file to the full set, one category at a time.
 
 ### P5 — kextd and the matcher
-22. kextd serves the KextManager MIG interface under `com.apple.KernelExtensionServer`, with
+22. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
     `KextManager.c` built into libIOKit. This unblocks #436 and #92.
 23. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
     [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50).
