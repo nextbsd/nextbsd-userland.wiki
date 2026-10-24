@@ -66,7 +66,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, **ICU 76.1**), plus `launch_activate_socket()` in liblaunch for CUPS | `NextBSD-userland` | ICU exists |
 | **nextbsd-printing-support** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job, and later whatever else printing needs. On macOS, CUPS converts documents with Apple's graphics frameworks, which NextBSD doesn't have, so filters and drivers (e.g. `cups-filters`, Ghostscript, Gutenprint) are likely to follow, to be scoped in the audits. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-printing-support` | New repo |
 | **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
-| **nextbsd-contrib** | `curl`, `wget` | `NextBSD-contrib` | New additions |
+| **nextbsd-contrib** | `curl` (wget proposed for dropping) | `NextBSD-contrib` | New addition |
 | **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
 | **nextbsd-gershwin-support** (new) | Libraries only the Gershwin desktop needs: speech, remote desktop, media | `NextBSD-gershwin-support` | New repo |
 | **E15 filesystems** ([#471](https://github.com/nextbsd/nextbsd/issues/471)) | `squashfs-tools-ng`, squashfuse | to decide in E15 | Moved to E15 |
@@ -105,7 +105,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 27 | `xcb-util-wm` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 28 | `xrandr` | Moved to E23 (tool) | nextbsd-xlibre | `NextBSD-xlibre` |
 | 29 | `libXrandr` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 30 | `wget` | Keep | nextbsd-contrib | `NextBSD-contrib` |
+| 30 | `wget` | **Proposed: drop.** Nothing needs wget itself; curl (row 31) covers every use, and wget is GPLv3 (it would be nextbsd-contrib's first GPL program). See "What wget is used for" below | — | — |
 | 31 | `curl` | Keep (or Apple's `curl`, Q4) | nextbsd-contrib | `NextBSD-contrib` |
 | 32 | `cups` | **Removed from the list.** Apple's CUPS (`cups-522.4`, CUPS 2.3.4) is vendored instead, in its own repo. TLS: Apple's CUPS supports only Apple TLS or GnuTLS, so it builds after nextbsd-gnustep-support. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) | **nextbsd-printing-support** (new) | `NextBSD-printing-support` |
 | 33 | `libXcomposite` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
@@ -128,7 +128,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
   - openssl and icu, because base has them;
 - 10 moved to E23;
 - 2 moved to E15;
-- 2 to nextbsd-contrib;
+- 1 to nextbsd-contrib (curl); wget is proposed for dropping;
 - 1 (cups) to a new **nextbsd-printing-support**, vendoring Apple's CUPS;
 - 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
 - 4 to nextbsd-gershwin-support;
@@ -147,6 +147,21 @@ rewrite instead of freedesktop's `pkg-config`:
 
 Wherever Gershwin uses D-Bus today (the audits identify it), that use moves to the mechanisms above rather than
 NextBSD shipping D-Bus. Any build option that pulls D-Bus or Avahi in is turned off.
+
+## What wget is used for
+
+Searched across the gershwin-desktop org (2026-10-24). Apart from the per-OS package lists and CI workflows,
+there are five uses, and curl covers all of them:
+
+| Where | Use | With curl |
+|---|---|---|
+| gershwin-components `make_appimage/test-chroot.sh` | A developer test downloads an Alpine minirootfs | `curl -fL -o` |
+| gershwin-system `Library/Scripts/build-dingusppc.sh` | Downloads a Mac OS 9 CD image for DingusPPC; **already prefers curl**, wget is the fallback | No change |
+| gershwin-system `Library/Scripts/vscode.sh` | Downloads VS Code for Linux x64 (`--trust-server-names`) | Linux-only script; `curl -fLOJ` |
+| gershwin-terminal `Resources/ExampleServices.svcs` | An example Terminal service: `cd ~; wget %s` | `cd ~; curl -fLO %s` |
+| docs `buildDocs.sh` | The docs build on Linux CI | Not part of the desktop |
+
+NextBSD's base also has FreeBSD's `fetch(1)` for simple downloads.
 
 ## Questions for the audits
 
@@ -187,7 +202,7 @@ NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 
 **Not listed, because they come with the base system** (`NextBSD-everything`):
 - `NextBSD-userland`: ICU (`swift-foundation-icu`);
 - `NextBSD-freebsd-compat`: OpenSSL;
-- `NextBSD-contrib`: curl, wget.
+- `NextBSD-contrib`: curl.
 
 **Depends on other decisions:**
 - **D13 (E23):** if the X packages (`NextBSD-xlibs`, `NextBSD-mesa`, `NextBSD-xlibre`) end up in
