@@ -211,6 +211,7 @@ Epic [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574) (2026-10-24). 
 |---|---|---|
 | 1 | ICU usable by GNUstep | [nextbsd-userland#441](https://github.com/nextbsd/nextbsd-userland/issues/441) |
 | 2 | Apple libxml2 + libxslt (+ CVE check) | [nextbsd-userland#442](https://github.com/nextbsd/nextbsd-userland/issues/442) |
+| 2 | libxml2 uses base ICU instead of iconv (after #441, #442) | [nextbsd-userland#453](https://github.com/nextbsd/nextbsd-userland/issues/453) |
 | 2 | Apple libffi (+ CVE check) | [nextbsd-userland#443](https://github.com/nextbsd/nextbsd-userland/issues/443) |
 | 2 | Apple curl, base OpenSSL (+ CVE check) | [nextbsd-userland#444](https://github.com/nextbsd/nextbsd-userland/issues/444) |
 | 4 | liblaunch `launch_activate_socket()` | [nextbsd-userland#445](https://github.com/nextbsd/nextbsd-userland/issues/445) |
