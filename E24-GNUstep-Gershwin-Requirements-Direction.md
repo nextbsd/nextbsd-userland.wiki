@@ -93,7 +93,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 41 | `ffmpeg` | Keep (media); trim the configuration (Q6) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
 | 42 | `sqlite3` | Keep (or Apple's SQLite, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
 | 43 | `xdotool` | Moved to E23 (tool) | nextbsd-xlibre | `NextBSD-xlibre` |
-| 44 | `pkgconf` | Added by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
+| 44 | `pkgconf` | Added by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Build tool (Q1). **pkgconf, not freedesktop's `pkg-config`**: pkgconf is an independent rewrite under an ISC-style license, while freedesktop's original is GPL-2.0-or-later. OpenBSD's Perl `pkg-config` (ISC) is the alternative rewrite | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
 
 **Totals:**
 - 4 removed:
@@ -107,13 +107,15 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 - 4 to nextbsd-gershwin-support;
 - 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
 
-## Not wanted: D-Bus and Avahi
+## Not wanted: D-Bus, Avahi, and freedesktop's pkg-config
 
-NextBSD doesn't ship **D-Bus** or **Avahi**. It already has the Darwin mechanisms they would duplicate:
+NextBSD doesn't ship **D-Bus**, **Avahi** or **freedesktop's `pkg-config`**. It already has the Darwin mechanisms D-Bus and Avahi would duplicate, and uses a permissively licensed
+rewrite instead of freedesktop's `pkg-config`:
 
 | Not wanted | Use instead (already in NextBSD) |
 |---|---|
 | **D-Bus** (row 23) | **GNUstep Distributed Objects** for GNUstep/Gershwin inter-process communication; **Mach/XPC and launchd** for system services and on-demand activation; **notifyd** (`notify(3)`) for system-wide notifications |
+| **freedesktop's `pkg-config`** (GPL-2.0-or-later) | **pkgconf**, the ISC-licensed rewrite (row 44), or OpenBSD's Perl `pkg-config` (ISC). Only ships if GNUstep is built on the machine (Q1); otherwise it stays a build tool in the CI container |
 | **Avahi** (not in `nextbsd.txt`, but often pulled in by GNUstep or desktop builds) | **mDNSResponder**: Apple's Bonjour, already NextBSD's mDNS/DNS-SD daemon with the full `dns_sd` API. GNUstep must be built against mDNSResponder's `dns_sd`, never Avahi. A GNUstep built against Avahi on a system whose Bonjour is mDNSResponder has crashed before ([nextbsd#298](https://github.com/nextbsd/nextbsd/issues/298)) |
 
 Wherever Gershwin uses D-Bus today (the audits identify it), that use moves to the mechanisms above rather than
