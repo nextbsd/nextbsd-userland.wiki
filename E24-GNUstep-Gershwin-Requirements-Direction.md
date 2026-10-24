@@ -254,8 +254,13 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
    instead of failing. A missing `plmerge` gives apps incomplete Info plists.
 3. **Coupling to Gershwin's pins.** Gershwin builds GNUstep from master (about 1,300 commits past gui 0.32.0) and
    moves its pins often.
-4. **`make uninstall` hazard, today.** Gershwin's `make uninstall` on NextBSD deletes almost all of
-   `/System/Library`, including the LaunchAgents nextbsd-userland ships.
+4. **`make uninstall` hazard, today (independent of E24).** This is about GNUstep and Gershwin themselves, which
+   install into `/System` with gnustep-make's `gershwin` layout. The vendored requirements go in `/usr` and
+   `/usr/X11` and aren't affected. On NextBSD, gershwin-developer's `make uninstall` (`Makefile:53–70` on main)
+   deletes **every** `/System/Library/*` directory except `Caches`, `Extensions` and `LaunchDaemons`, plus
+   `/System/Applications`. That removes OS-owned directories such as `LaunchAgents` (shipped by nextbsd-userland
+   today) and future ones such as `Filesystems` and `Fonts`. The fix belongs in Gershwin: uninstall only the files
+   its own install recorded.
 5. **Apple sources are older.** libxml2 2.9.13, libffi 3.4.0-rc2, curl 8.7.1 and CUPS 2.3.4 date from 2020–2024,
    with unknown backports (step 3).
 6. **CUPS needs GnuTLS and launchd work** (D5, step 4).
