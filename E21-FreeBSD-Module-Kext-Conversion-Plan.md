@@ -1,7 +1,6 @@
 # E21: FreeBSD module → kext conversion — plan
 
-Epic: **not created yet.** The maintainer reviews this page first, then the epic and tickets are
-filed from it. The conversion ticket so far is [nextbsd/nextbsd#179](https://github.com/nextbsd/nextbsd/issues/179);
+Epic: [nextbsd/nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546). Tickets are listed under "Tickets" below. The conversion ticket so far is [nextbsd/nextbsd#179](https://github.com/nextbsd/nextbsd/issues/179);
 the maintainer's module catalog is
 [nextbsd-kld-to-kext-catalog](https://pkgdemon.github.io/nextbsd-kld-to-kext-catalog.html?v=20260607).
 
@@ -135,6 +134,47 @@ Other principles:
 | D8 | Not converted | Test and stub modules, syscons-only modules, binary-blob RAID (`hpt*`), and anything already compiled into that arch's kernel |
 | D9 | Kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52)) | **Darwin-shaped:** a `kern_kldload` pre-hook asks kextd by module name over the existing `iokit_kextd_send()` path, then waits with a timeout and no locks held. A generated `linker.hints` with paths into the bundles is only a stopgap |
 | D10 | Kernel-originated load security | Each bundle opts in with an Info.plist key before an unprivileged action (user mount, netgraph socket) may load it |
+
+## Tickets
+
+Epic: [nextbsd/nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546) (36 sub-issues, 2026-10-24). Tickets for the new FreeBSD kexts repo are
+filed in nextbsd/nextbsd and get transferred once that repo exists (step 9). nextbsd-kernel-extensions#92
+also moves there; anything left in today's repo follows the rename into the graphics repo.
+
+| Step | What | Ticket(s) |
+|---|---|---|
+| N1–N2 | Create the NVIDIA repo; build against published graphics kexts | [nextbsd#547](https://github.com/nextbsd/nextbsd/issues/547) |
+| N3 | `NextBSD-kernel-extensions-nvidia` package | [nextbsd-pkg#22](https://github.com/nextbsd/nextbsd-pkg/issues/22) |
+| N4 | NVIDIA consumers point at the new repo; old job removed | [nextbsd#548](https://github.com/nextbsd/nextbsd/issues/548) |
+| 1 | Kernel dispatches on every main publish | [nextbsd-kernel#324](https://github.com/nextbsd/nextbsd-kernel/issues/324) |
+| 2 | `ci/prepare-src.sh` used by kext builds at the dispatched sha | [nextbsd-kernel#325](https://github.com/nextbsd/nextbsd-kernel/issues/325) |
+| 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) |
+| 3b | Image lanes refuse a mismatch | [nextbsd#549](https://github.com/nextbsd/nextbsd/issues/549) |
+| 4 | Delete the stale `graphics-kexts.tar.gz` release asset | [nextbsd#550](https://github.com/nextbsd/nextbsd/issues/550) |
+| 5 | Rename to `nextbsd-kernel-extensions-graphics` | [nextbsd#551](https://github.com/nextbsd/nextbsd/issues/551) |
+| 6 | `NextBSD-kernel-extensions-graphics` package | [nextbsd-pkg#23](https://github.com/nextbsd/nextbsd-pkg/issues/23) |
+| 7 | All triggers and consumers use the new name, failing loudly | [nextbsd#552](https://github.com/nextbsd/nextbsd/issues/552) |
+| 8 | Gate: no working reference to the old name | [nextbsd#553](https://github.com/nextbsd/nextbsd/issues/553) |
+| 9 | New `nextbsd-kernel-extensions` repo | [nextbsd#554](https://github.com/nextbsd/nextbsd/issues/554) |
+| 10 | New `NextBSD-kernel-extensions` package | [nextbsd-pkg#24](https://github.com/nextbsd/nextbsd-pkg/issues/24) |
+| 11 | Kernel SDK | [nextbsd-kernel#327](https://github.com/nextbsd/nextbsd-kernel/issues/327) |
+| 12 | Kext repos build only against the SDK | [nextbsd#555](https://github.com/nextbsd/nextbsd/issues/555) |
+| 13 | `kldload` of a built-in module returns `EEXIST` | [nextbsd-kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236) |
+| 14 | em back into the kernel; retire IntelEthernet.kext | [nextbsd-kernel#328](https://github.com/nextbsd/nextbsd-kernel/issues/328) |
+| 15 | net80211 compiled into both arches | [nextbsd-kernel#53](https://github.com/nextbsd/nextbsd-kernel/issues/53) |
+| 16 | Compile-in decisions (D6) | [nextbsd-kernel#228](https://github.com/nextbsd/nextbsd-kernel/issues/228), [nextbsd-kernel#230](https://github.com/nextbsd/nextbsd-kernel/issues/230), [nextbsd-kernel#231](https://github.com/nextbsd/nextbsd-kernel/issues/231) |
+| 17 | One directory per kext | [nextbsd#556](https://github.com/nextbsd/nextbsd/issues/556) |
+| 18 | One generic build loop | [nextbsd#557](https://github.com/nextbsd/nextbsd/issues/557) |
+| 19 | Codeless `System.kext` | [nextbsd#558](https://github.com/nextbsd/nextbsd/issues/558) |
+| 20 | Static checks and boot coverage | [nextbsd#559](https://github.com/nextbsd/nextbsd/issues/559) |
+| 21 | Convert the full set, one category at a time | [nextbsd#179](https://github.com/nextbsd/nextbsd/issues/179) |
+| 22 | kextd serves KextManager (`org.nextbsd.KernelExtensionServer`) | [nextbsd-userland#438](https://github.com/nextbsd/nextbsd-userland/issues/438) |
+| 23 | kextd rescans `/System/Library/Extensions` | [nextbsd-kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50) |
+| 24 | kextd module-name index | [nextbsd-userland#439](https://github.com/nextbsd/nextbsd-userland/issues/439) |
+| 25 | Matcher: PCI class, ACPI `_HID`, USB | [nextbsd-kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) |
+| 26 | Kernel-requested loads through kextd | [nextbsd-kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52) |
+| 27 | Shared filesystem kext loader | [nextbsd-userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436) |
+| 28 | `autofs.kext` | [nextbsd-kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92) |
 
 ## Phases and order
 
