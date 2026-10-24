@@ -1,0 +1,264 @@
+# E21: FreeBSD module → kext conversion — plan
+
+Epic: **not created yet.** The maintainer reviews this page first, then the epic and tickets are
+filed from it. The conversion ticket so far is [nextbsd/nextbsd#179](https://github.com/nextbsd/nextbsd/issues/179);
+the maintainer's module catalog is
+[nextbsd-kld-to-kext-catalog](https://pkgdemon.github.io/nextbsd-kld-to-kext-catalog.html?v=20260607).
+
+Scoped 2026-10-24 against nextbsd-kernel `474e798`, nextbsd-kernel-extensions `a35dc83`,
+nextbsd-userland `2b67a30`, FreeBSD `releng/15.1`, and Apple `xnu-12377.121.6`,
+`kext_tools-326.95.1` and autofs-322.
+
+Audits behind this plan (read-only, 2026-10-24):
+
+1. [Module inventory and classification](E21-Audit-1-Module-Inventory) — with the data file
+   [E21-Kext-Module-Inventory.tsv](https://raw.githubusercontent.com/wiki/nextbsd/nextbsd-userland/E21-Kext-Module-Inventory.tsv)
+   (one row per built `.ko`, per arch).
+2. [Repos, CI, packaging and build time](E21-Audit-2-Repos-CI-Packaging)
+3. [Kext format and loading model vs Darwin](E21-Audit-3-Loading-Model)
+4. [Prior art: ravynOS, original NextBSD, PureDarwin, Darling, FreeBSD, macOS](E21-Audit-4-Prior-Art)
+
+## Direction
+
+**End state (beyond this epic):** `freebsd-src` is replaced altogether. NextBSD's source lives in
+its own repos, each holding only the code for its part, unlike FreeBSD's single tree:
+
+| Repo | Holds |
+|---|---|
+| **nextbsd-kernel** | The kernel's own source: core, VM, VFS, network core, the boot-critical drivers and filesystems compiled in, and NextBSD's Mach and IOKit work |
+| **nextbsd-kernel-extensions** | The source of every FreeBSD-derived driver, filesystem and protocol that ships as a kext, each built into its own bundle |
+| **nextbsd-kernel-extensions-graphics** | The source of the graphics drivers ported from Linux (drm-kmod) |
+| NVIDIA | Proprietary, kept apart from the other two (D3) |
+
+This is Apple's layout (`xnu` for the kernel, separate projects for kexts), not packaging wrappers
+around a FreeBSD build. The repos are split by license and origin.
+
+**This epic does not move any source.** Today NextBSD is FreeBSD `releng/15.1` plus a patch series,
+so upstream security fixes and driver updates cost a rebase. Owning hundreds of drivers' source
+before there is a reason to would turn every upstream fix into manual work. ravynOS shows the cost:
+once it owned its drivers, its hardware support collapsed (audit 4).
+
+What this epic **does** do is make the split cheap later. Two requirements:
+1. **The SDK boundary.** The kernel publishes a versioned kernel SDK, and the extension repos build
+   *only* against it, never against the kernel's source or object tree (P2).
+2. **A source-agnostic mapping.** Each kext is described by a row in a mapping file that names its
+   source directory. Today that points into `freebsd-src`. Later a row can point at source inside
+   the repo, so moving one module is a one-row change (P4).
+
+The source split itself is a later epic, done module by module, when NextBSD needs real changes to
+a module (see "Later: the source split").
+
+Other principles:
+- **The kext is the packaging and matching layer.** The FreeBSD driver code stays unchanged
+  (prior-art lesson 1: ravynOS dropped FreeBSD drivers for XNU and is back to AHCI-on-ICH9 and an
+  unaccelerated framebuffer).
+- **Boot and live-CD code stays compiled into the kernel.** UFS, tmpfs, cd9660, unionfs, nullfs,
+  devfs, msdosfs, geom_uzip/md/label/part, the root storage drivers, the console, and the kernel
+  interfaces kexts link against. On macOS the booter loads these from the Boot Kernel Collection;
+  on NextBSD they are simply part of the kernel binary. Nothing else needs early loading today
+  (audit 3 §4).
+- **Every kext is built for exactly one kernel build and refuses any other.**
+- **Loading follows Darwin:**
+  - drivers are matched by the in-kernel IOKit catalogue;
+  - filesystems are loaded on demand by the program that mounts them;
+  - when the kernel needs a module by name, it asks kextd, which loads the kext.
+
+## Ground rules
+
+- **The only acceptance gate is existing CI passing as-is.** No new tests or markers, and no
+  hardware verification.
+- Agents open non-draft PRs and never merge. They never trigger nextbsd-pkg or the ISO/IMG builds.
+- Prose says "NextBSD". "FreeBSD" appears only for upstream code, the `__FreeBSD__` macro, or
+  "inherited from FreeBSD".
+
+## What the audits found (summary)
+
+**Inventory** (audit 1):
+- The modules job links 856 `.ko` on amd64 and 721 on arm64.
+- 243 (amd64) and 157 (arm64) of those are already compiled into the kernel, so they are built for nothing.
+- That leaves 644 module-only `.ko` across both arches:
+  - 264 hardware drivers: 130 with PNP match data and 134 without; 18 need firmware;
+  - 57 firmware images, 53 netgraph nodes, 53 network pseudo-interfaces and protocols;
+  - 27 driver helper libraries, 21 GEOM classes, 12 filesystems;
+  - about 50 to drop (test/stub, syscons-only, binary-blob RAID).
+- About 100 drivers are compiled in on amd64 but are modules on arm64, so the mapping has to be per-arch.
+- **arm64 has no 802.11 stack at all,** so `device wlan_xauth` is a no-op there and on RPI5.
+
+**CI and lockstep** (audit 2):
+- **Kexts are not rebuilt on ordinary kernel merges.** The kernel only dispatches `kernel-updated`
+  on a toolchain bump. Today the kernel's `continuous` release is from 10-23 and the kexts' from 10-21,
+  about 10 kernel merges apart. This is the root cause of
+  [kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) and
+  [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12).
+- **Kexts are built from a different tree than the kernel.** The kext repo clones kernel HEAD
+  (the dispatched `sha` is never read) and does not lay in `src-overlay/`.
+- **Stale graphics kexts:** a legacy `graphics-kexts.tar.gz` (Aug 18) probably overwrites the current
+  amd64 graphics kexts in two boot lanes.
+- **About 1.4 GB of release assets nobody uses:** `nextbsd-modules-*`.
+- **Kernel PRs build twice.**
+- **Wrapping all 343 catalog candidates with `ko2kext.sh` took 6.6 s.** Personalities, symbol
+  checks and firmware add an estimated 2–4 min. Build time is not the obstacle. The obstacle is the
+  2285-line `build.yml` with hand-written steps per kext.
+- **19 fetch/dispatch sites reference `nextbsd-kernel-extensions`,** and all of them swallow errors.
+  Re-creating a repo under that name after a rename would make images quietly ship without
+  graphics kexts. **That name is therefore never reused.**
+
+**Loading model** (audit 3):
+- `KextManagerLoadKextWithIdentifier()` doesn't work yet. `KextManager.c` is vendored but not built,
+  and kextd only listens on `HOST_KEXTD_PORT`. This blocks
+  [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436) and
+  [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92).
+- kextd scans `/System/Library/Extensions` once, at startup.
+- `ko2kext.sh` marks every kext `OSBundleRequired=Root`.
+- There is no way to declare a dependency on something compiled into the kernel.
+- The IOKit matcher handles PCI and device tree only, not USB or ACPI.
+- **net80211 never autoloads, even upstream:** `ieee80211_load_module()` is `#ifdef notyet` in 15.1.
+
+**Prior art** (audit 4):
+- Build modules in lockstep with the kernel, with a build ID stronger than `__FreeBSD_version`.
+- Generate match data from `MODULE_PNP_INFO` as `kldxref` does.
+- Keep graphics and third-party modules on their own line, released in lockstep.
+- Use codeless kexts that stand for the kernel (as PureDarwin does).
+
+## Key decisions (defaults used unless the maintainer says otherwise)
+
+| # | Decision | Default |
+|---|---|---|
+| D1 | Where the FreeBSD module kexts are built | **nextbsd-kernel-extensions** (maintainer's direction). It builds against a kernel SDK the kernel publishes (P2), and later holds the module source itself (the later source-split epic). Audit 2 recommended building inside nextbsd-kernel, but that runs against the end state |
+| D2 | Graphics repo name | **`nextbsd-kernel-extensions-graphics`** (sorts next to the FreeBSD repo) or `nextbsd-graphics-kernel-extensions` — maintainer to pick. A **new** repo; graphics issues are transferred into it, and `nextbsd-kernel-extensions` is never renamed |
+| D3 | NVIDIA | A separate workflow in the graphics repo for now. Its own repo (`nextbsd-kernel-extensions-nvidia`) if licensing or the branch handling of [nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383) calls for it |
+| D4 | Packages | One package per repo: `NextBSD-kernel-extensions` (all FreeBSD kexts and their firmware), the graphics package, and NVIDIA. Firmware is about 506 MB of the amd64 total against about 125 MB of kext code; splitting it out is deferred until size matters |
+| D5 | Keep-in-kernel set | Audit 1 §2a. Add **em** back (retire `IntelEthernet.kext`). Compile the **net80211 core and all its plug-ins into both arches**, since they never autoload |
+| D6 | The "compile it in" tickets | [kernel#228](https://github.com/nextbsd/nextbsd-kernel/issues/228) (UDF/iconv): kexts once the filesystem loader works, compiled in until then. [#230](https://github.com/nextbsd/nextbsd-kernel/issues/230) (ZFS): compile in only if ZFS root is supported. [#231](https://github.com/nextbsd/nextbsd-kernel/issues/231): netgraph core and the Bluetooth protocol stack compiled in; ng_ubt and ubtbcmfw become USB-matched kexts. [#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): needed regardless |
+| D7 | Bundle naming | The catalog's `org.nextbsd.<group>.<Name>` scheme, applied **uniformly** (CamelCase, including filesystems), keyed per `.ko`, with aliases listed |
+| D8 | Not converted | Test and stub modules, syscons-only modules, binary-blob RAID (`hpt*`), and anything already compiled into that arch's kernel |
+| D9 | Kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52)) | **Darwin-shaped:** a `kern_kldload` pre-hook asks kextd by module name over the existing `iokit_kextd_send()` path, then waits with a timeout and no locks held. A generated `linker.hints` with paths into the bundles is only a stopgap |
+| D10 | Kernel-originated load security | Each bundle opts in with an Info.plist key before an unprivileged action (user mount, netgraph socket) may load it |
+
+## Phases and order
+
+Each item is one PR, gated by CI as-is. Phases P0 and P1 can start now; they don't depend on each other.
+
+### P0 — lockstep fixes on today's layout (fixes #46 and pkg#12 at the root)
+1. **Kernel:** dispatch `kernel-updated` on **every** main publish, with `{sha, run_id, fbsd_sha}`.
+   Limit `push` to main and add `concurrency`, so PRs no longer build twice.
+2. **Kernel:** extract the source preparation (patches, `src-overlay/`, config) into
+   `ci/prepare-src.sh`. The kext repo runs it at the dispatched `sha`.
+3. **Both repos:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
+   nextbsd-pkg (#12) and the image lanes (nextbsd `build.sh`, the userland and kernel PR lanes)
+   refuse a mismatch instead of fetching best-effort.
+4. **Kext repo:**
+   - stop publishing `.o`, `.debug` and `nextbsd-modules-*`;
+   - remove the legacy `graphics-kexts.tar.gz` and its three consumers;
+   - drop modules that are compiled in or dropped, using `MODULES_OVERRIDE`.
+
+### P1 — repo split by license
+5. Create the graphics repo (D2). Move the drm-kmod and NVIDIA jobs and their tools into it, with
+   NVIDIA as its own workflow, and transfer the graphics issues (e.g. #54, #66, #84).
+6. Update the consumers to fetch the graphics release from the new repo: nextbsd-pkg, nextbsd
+   `build.sh`, the userland and kernel PR lanes, and the docs.
+7. nextbsd-kernel-extensions keeps the module build and IntelWiFi and becomes FreeBSD-only.
+   Its `build.yml` loses the graphics jobs.
+
+### P2 — kernel SDK (the first step toward separate repos)
+8. The kernel publishes a **kernel SDK** artifact with each build:
+   - the kernel headers;
+   - the generated configuration headers (`opt_*.h`) and the config;
+   - the exported-symbol list;
+   - the build ID.
+9. nextbsd-kernel-extensions (and the graphics repo) build **only** against the SDK, never against
+   the kernel's source or object tree. Module source still comes from `freebsd-src` for now. This is
+   the NextBSD analogue of building kexts against Kernel.framework, and the boundary the later
+   source split relies on.
+
+### P3 — kernel-side cleanups
+10. [kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): `kldload` of a module that is
+    already compiled in returns `EEXIST`.
+11. **em** back into `config/NEXTBSD`; retire `IntelEthernet.kext` and its personality
+    generator in the same change.
+12. Compile net80211 and its plug-ins into both arches (`device wlan` on arm64 and RPI5).
+13. Apply D6 to #228, #230 and #231.
+
+### P4 — data-driven conversion
+14. A `kexts.tsv` mapping file in nextbsd-kernel-extensions: one row per `.ko`, per arch. It is
+    seeded from audit 1's TSV and the maintainer's catalog, using audit 1 §6's schema:
+    disposition, bundle ID, aliases, match source, `requested_by`, firmware, category. Its **source
+    directory** column says where the module's code is. Today that is always a path in
+    `freebsd-src`; the build must not assume it, so a later row can point inside the repo.
+15. **One generic wrap loop replaces the per-kext steps.** For each `kext` row it:
+    - generates `OSBundleLibraries` from `MODULE_DEPEND`;
+    - generates `IOKitPersonalities` from `MODULE_PNP_INFO`, using `kldxref`'s parsing;
+    - records the module names it provides (for kextd's name index);
+    - sets `OSBundleRequired` only when it is true;
+    - stages firmware into `Resources/`.
+
+    Start with IntelWiFi to prove parity.
+16. A generated codeless **`System.kext`** describes what is compiled into the kernel, versioned per
+    kernel build. It lets kexts declare dependencies on built-in code and turns the skew panic into
+    a clean refusal.
+17. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
+    `MODULE_DEPEND` satisfied. Boot coverage: one boot with everything installed, plus autoload
+    checks for the devices qemu presents.
+18. Grow the mapping file to the full set, one category at a time.
+
+### P5 — kextd and the matcher
+19. kextd serves the KextManager MIG interface under `com.apple.KernelExtensionServer`, with
+    `KextManager.c` built into libIOKit. This unblocks #436 and #92.
+20. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
+    [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50).
+21. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
+22. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
+    sdhci, snd_hda and USB drivers can't leave the kernel.
+
+### P6 — kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52))
+23. The `kern_kldload` pre-hook from D9:
+    - It covers `vfs_byname_kld` (`mount -t X`), netgraph `ng_*`, LinuxKPI `request_module`, and
+      userland `kldload("foo.ko")`.
+    - It never asks kextd while holding `kld_sx` or the busy lock, never for `MODULE_DEPEND`
+      resolution, and never when the caller is kextd itself or kextd isn't registered.
+    - It fails fast (`ENXIO`) when kextd is absent.
+    - It honours the D10 opt-in.
+
+### P7 — on-demand consumers
+24. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
+25. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
+    automounter work in [nextbsd#537](https://github.com/nextbsd/nextbsd/issues/537).
+
+## Later: the source split (a separate epic, not part of E21)
+
+Once P2 and P4 hold, the split toward the end state needs no big-bang migration:
+
+- **When:** a module's source moves into nextbsd-kernel-extensions (or the graphics repo) only when
+  there is a reason, typically NextBSD needing real changes to that driver. It moves alone, as a
+  one-row change in the mapping file.
+- **How:** as a **vendor import** (for example `git subtree` from upstream), not a one-time copy.
+  FreeBSD fixes can still be pulled after the split. Apple keeps its open-source imports the same way.
+- **The kernel:** nextbsd-kernel can shed the parts of `freebsd-src` it no longer builds once the
+  modules no longer come from there, leaving only kernel code.
+- **Stable kernel interfaces:** stable kernel programming interfaces, like Apple's `com.apple.kpi.*`,
+  so kexts stop needing an exact kernel build. Until then every kext is tied to one build ID.
+
+## Risks
+
+1. **Module-name resolution is the critical gap.** Until P5 and P6 land, every module turned into a
+   kext is unreachable by name from the kernel and from FreeBSD-derived tools. Don't remove a module
+   from the kernel before its load path works.
+2. **Deadlock in the kernel hook** if P6's lock rules are not enforced.
+3. **Generated personalities for hundreds of drivers can autoload drivers no one has tested.**
+   Keep boot-critical drivers compiled in, and rely on the everything-installed boot.
+4. **USB and ACPI drivers won't autoload until P5 item 22.** Moving them out of the kernel before
+   then looks like a regression.
+5. **Graphics stays a cross-repo handoff.** The build-ID gate makes skew visible and blocks
+   packaging, but doesn't prevent the lag.
+6. **Per-arch divergence:** about 100 modules differ between amd64 and arm64.
+7. **The kernel SDK (P2) is new interface surface.** If it leaves out a generated header, module
+   builds fail. Start by publishing exactly what the module job uses today.
+
+## Not doing
+
+- An in-kernel Mach-O `OSKext` with real kernel collections. That is the XNU rewrite path; out of
+  scope per #179 and #193.
+- Restoring `/boot/kernel/*.ko` "just in case". It would recreate two parallel module sets with skew.
+- Splitting the in-tree modules across several repos, or building per-category subsets in separate
+  jobs. They come from one source tree and build in one pass.
+- Moving any source out of `freebsd-src` in this epic (see "Later: the source split").

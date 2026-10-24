@@ -28,6 +28,15 @@ wiki holds the cross-cutting design that spans components.
   [nextbsd#436](https://github.com/nextbsd/nextbsd/issues/436). Which of the 10 open tickets still apply after E1/E2,
   the #541 → #540 silent-boot path, and what to defer or close as won't-do.
 
+- [E21 FreeBSD module → kext conversion — plan](E21-FreeBSD-Module-Kext-Conversion-Plan): **draft for
+  review, epic not created yet.** Which modules stay in the kernel and which become kexts, splitting
+  the graphics drivers into their own repo by license, a kernel SDK boundary, data-driven kext
+  builds, kextd and by-name loading. Built on four audits:
+  [module inventory](E21-Audit-1-Module-Inventory) ·
+  [repos, CI & packaging](E21-Audit-2-Repos-CI-Packaging) ·
+  [loading model vs Darwin](E21-Audit-3-Loading-Model) ·
+  [prior art](E21-Audit-4-Prior-Art).
+
 ## Related
 
 - The `/dev/ptmx` (new-pty inside the chroot) fix is designed in the
