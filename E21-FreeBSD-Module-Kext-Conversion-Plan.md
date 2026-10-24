@@ -212,26 +212,26 @@ Side effects to accept:
   when the maintainer runs pkg.
 
 ### P2 — kernel SDK (the first step toward separate repos)
-12. The kernel publishes a **kernel SDK** artifact with each build:
+11. The kernel publishes a **kernel SDK** artifact with each build:
    - the kernel headers;
    - the generated configuration headers (`opt_*.h`) and the config;
    - the exported-symbol list;
    - the build ID.
-13. nextbsd-kernel-extensions (and the graphics repo) build **only** against the SDK, never against
+12. nextbsd-kernel-extensions (and the graphics repo) build **only** against the SDK, never against
    the kernel's source or object tree. Module source still comes from `freebsd-src` for now. This is
    the NextBSD analogue of building kexts against Kernel.framework, and the boundary the later
    source split relies on.
 
 ### P3 — kernel-side cleanups
-14. [kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): `kldload` of a module that is
+13. [kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): `kldload` of a module that is
     already compiled in returns `EEXIST`.
-15. **em** back into `config/NEXTBSD`; retire `IntelEthernet.kext` and its personality
+14. **em** back into `config/NEXTBSD`; retire `IntelEthernet.kext` and its personality
     generator in the same change.
-16. Compile net80211 and its plug-ins into both arches (`device wlan` on arm64 and RPI5).
-17. Apply D6 to #228, #230 and #231.
+15. Compile net80211 and its plug-ins into both arches (`device wlan` on arm64 and RPI5).
+16. Apply D6 to #228, #230 and #231.
 
 ### P4 — data-driven conversion
-18. **One directory per kext** in the new nextbsd-kernel-extensions, e.g. `IntelWiFi/`, like Apple's
+17. **One directory per kext** in the new nextbsd-kernel-extensions, e.g. `IntelWiFi/`, like Apple's
     one project per kext. Each holds a small description file (a plist or similar) with:
     - the module name or names it wraps, per arch;
     - bundle ID and kext name;
@@ -244,7 +244,7 @@ Side effects to accept:
     directory, so the build must not assume where it is. The directories are seeded from audit 1's
     data file and the maintainer's catalog (audit 1 §6 lists the fields). A combined table can be
     generated from them as a report, but the directories are what gets edited.
-19. **One generic build loop replaces the per-kext steps.** For each kext directory it:
+18. **One generic build loop replaces the per-kext steps.** For each kext directory it:
     - generates `OSBundleLibraries` from `MODULE_DEPEND`;
     - generates `IOKitPersonalities` from `MODULE_PNP_INFO`, using `kldxref`'s parsing;
     - records the module names it provides (for kextd's name index);
@@ -252,25 +252,25 @@ Side effects to accept:
     - stages firmware into `Resources/`.
 
     Start with IntelWiFi to prove parity.
-20. A generated codeless **`System.kext`** describes what is compiled into the kernel, versioned per
+19. A generated codeless **`System.kext`** describes what is compiled into the kernel, versioned per
     kernel build. It lets kexts declare dependencies on built-in code and turns the skew panic into
     a clean refusal.
-21. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
+20. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
     `MODULE_DEPEND` satisfied. Boot coverage: one boot with everything installed, plus autoload
     checks for the devices qemu presents.
-22. Add kext directories until the full set is covered, one category at a time.
+21. Add kext directories until the full set is covered, one category at a time.
 
 ### P5 — kextd and the matcher
-23. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
+22. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
     `KextManager.c` built into libIOKit. This unblocks #436 and #92.
-24. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
+23. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
     [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50).
-25. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
-26. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
+24. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
+25. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
     sdhci, snd_hda and USB drivers can't leave the kernel.
 
 ### P6 — kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52))
-27. The `kern_kldload` pre-hook from D9:
+26. The `kern_kldload` pre-hook from D9:
     - It covers `vfs_byname_kld` (`mount -t X`), netgraph `ng_*`, LinuxKPI `request_module`, and
       userland `kldload("foo.ko")`.
     - It never asks kextd while holding `kld_sx` or the busy lock, never for `MODULE_DEPEND`
@@ -279,8 +279,8 @@ Side effects to accept:
     - It honours the D10 opt-in.
 
 ### P7 — on-demand consumers
-28. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
-29. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
+27. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
+28. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
     automounter work in [nextbsd#537](https://github.com/nextbsd/nextbsd/issues/537).
 
 ## Constraints from the source split (E22)
@@ -314,7 +314,7 @@ E21 must not scaffold anything E22 would have to undo:
 2. **Deadlock in the kernel hook** if P6's lock rules are not enforced.
 3. **Generated personalities for hundreds of drivers can autoload drivers no one has tested.**
    Keep boot-critical drivers compiled in, and rely on the everything-installed boot.
-4. **USB and ACPI drivers won't autoload until P5 item 26.** Moving them out of the kernel before
+4. **USB and ACPI drivers won't autoload until P5 item 25.** Moving them out of the kernel before
    then looks like a regression.
 5. **Reusing the `nextbsd-kernel-extensions` name** (P1). If the gate in step 8 misses a working
    reference, it silently fetches from or dispatches to the wrong repo.
