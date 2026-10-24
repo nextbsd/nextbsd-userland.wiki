@@ -32,7 +32,7 @@ These are the FreeBSD packages it installs for building and running GNUstep and 
 | D5 | **CUPS: Apple's `cups-522.4` (2.3.4, Apache-2.0) in its own repo, nextbsd-printing-support.** It's removed from Gershwin's list. Apple's CUPS gets TLS only from GnuTLS, which is in nextbsd-gnustep-support (built after nextbsd-userland), so it can't sit in userland. It's built with `--with-dnssd=mdnsresponder`. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) |
 | D6 | **The Gershwin-only repo is `nextbsd/gershwin-nextbsd-support`** (decided: GitHub org `nextbsd`). Package: **`NextBSD-gershwin-support`** (default, following the `NextBSD-*` pattern) |
 | D7 | **ICU is 76.1**, not 74. The `.74` names in nextbsd-userland are mislabelled |
-| D8 | **wget: proposed drop.** curl covers every use; see "What wget is used for" |
+| D8 | **wget: kept, in gershwin-nextbsd-support** (maintainer, 2026-10-24), because it is small and Gershwin tools use it (see "What wget is used for"). GNU wget 1.25.0, minimal: base OpenSSL and zlib, no NLS, no libpsl/libidn2/pcre2; about 1–2 MB (estimate). **GPLv3** (Apple avoids GPLv3, which is why macOS ships neither wget nor a newer bash), so it stays in the Gershwin-only package, not the default base |
 | D9 | **git: Apple's Git, client only, vendored into gershwin-nextbsd-support**, not base (maintainer, 2026-10-24). **Source:** apple-oss-distributions `Git-155` (2025-10), which is **upstream Git 2.50.1, unmodified**. Apple adds only packaging: an Xcode/`xcrun` Makefile (we write our own build), build options, a `gitconfig` using the macOS Keychain helper (`osxkeychain`, dropped on NextBSD) with `defaultBranch = main`, and prebuilt docs. Its one patch file (CVE-2021-21300) isn't applied and has been upstream since 2.30.2. **2.50.1 predates Rust** (optional in 2.52, on by default in 2.53, mandatory in Git 3.0, expected around the end of 2026), so we follow Apple's pin and Apple's eventual Rust decision. **Client only:** `git` plus the `git-remote-http`/`https` helpers (libcurl from nextbsd-userland) and SSH via base OpenSSH. `upload-pack`/`receive-pack` are built into `git` and stay. **Left out:** `git-daemon`, `git-http-backend`, gitweb, `git-shell`, `git-instaweb`, `git-svn`/`git-cvs*`/`git-p4`, `send-email`, `gitk`/`git-gui`, and anything needing Perl, Python, Tcl or gettext. GPLv2, kept out of the default base. Why not elsewhere: no BSD puts git in base (macOS ships it only with Xcode / Command Line Tools; FreeBSD/NetBSD use ports/pkgsrc; OpenBSD keeps CVS and wrote Game of Trees). `got` (ISC) reads Git repositories but has its own command line, isn't a `git` replacement, and would mean rewriting Gershwin's scripts |
 
 **pkgconf vs pkg-config.** They do the same job: both read the same `.pc` files and take the same command-line
@@ -79,7 +79,7 @@ In build order (all built by hand):
 | **nextbsd-gnustep-support** (new) | What GNUstep needs: jpeg-turbo 3.2.0, libpng 1.6.59, libtiff 4.7.2, giflib 6.1.3, GnuTLS 3.8.13 (+ nettle, gmp), cairo 1.18.6, **libsndfile 1.2.2** + libao 1.2.0 (sound), sqlite 3.54.1, **flite** (trimmed) and **FFmpeg** (trimmed). About 13–15 MiB without flite/FFmpeg, against 510 MiB of FreeBSD packages | `NextBSD-gnustep-support` | New repo |
 | **nextbsd-gnustep** (new) | GNUstep's core: libobjc2, gnustep-make, -base, -gui, -back (and libs-av), cross-built in the `gershwin` layout (Q1) | `NextBSD-gnustep` | New repo, phase 2 |
 | **nextbsd-printing-support** (new) | Apple's CUPS 2.3.4 (D5), with filters and drivers later | `NextBSD-printing-support` | New repo |
-| **gershwin-nextbsd-support** (new) | What only Gershwin uses: **git** (Apple's 2.50.1, client only; D9), **xdotool**, **lcms2** (Color pane), **sqlite3** if only Gershwin needs it (PackageManager), and later libvncserver/FreeRDP if RemoteDesktop returns | `NextBSD-gershwin-support` | New repo |
+| **gershwin-nextbsd-support** (new) | What only Gershwin uses: **git** (Apple's 2.50.1, client only; D9), **wget** (minimal; D8), **xdotool**, **lcms2** (Color pane), **sqlite3** if only Gershwin needs it (PackageManager), and later libvncserver/FreeRDP if RemoteDesktop returns | `NextBSD-gershwin-support` | New repo |
 
 ## Every requirement in `nextbsd.txt`
 
@@ -114,7 +114,7 @@ In build order (all built by hand):
 | 27 | `xcb-util-wm` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 28 | `xrandr` | Moved to E23 | nextbsd-xlibre | `NextBSD-xlibre` |
 | 29 | `libXrandr` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 30 | `wget` | **Proposed drop** (D8) | — | — |
+| 30 | `wget` | **Keep, minimal** (D8): Gershwin tools use it; GPLv3, so not in the default base | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
 | 31 | `curl` | **Apple's** (D4), with base OpenSSL | nextbsd-userland | `NextBSD-userland` |
 | 32 | `cups` | **Removed from the list**; Apple's CUPS (D5) | nextbsd-printing-support | `NextBSD-printing-support` |
 | 33 | `libXcomposite` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
@@ -135,13 +135,13 @@ In build order (all built by hand):
 | + | `perl` | Build-time only (autotools); never ships | CI container | — |
 
 **Totals (44 lines plus 4 additions):**
-- 7 removed: ImageMagick7, portaudio, freeglut, dbus, and wget (proposed); openssl and icu are already in base;
+- 6 removed: ImageMagick7, portaudio, freeglut, dbus; openssl and icu are already in base;
 - 9 moved to E23, plus libGLU added there;
 - 5 to nextbsd-userland (4 Apple sources + ICU);
 - 2 (squashfs) to nextbsd-contrib;
 - 10 to nextbsd-gnustep-support (with libsndfile);
 - 1 to nextbsd-printing-support;
-- 4 now (with git) and 2 deferred to gershwin-nextbsd-support;
+- 5 now (with git and wget) and 2 deferred to gershwin-nextbsd-support;
 - 8 build tools to the optional `NextBSD-toolchain`.
 
 ## What the audits settled
@@ -193,7 +193,7 @@ NextBSD-xlibre            # the X server, drivers, xrandr, xset, setxkbmap, xinp
 NextBSD-gnustep-support   # image formats, GnuTLS, cairo, sound, SQLite, flite, FFmpeg
 NextBSD-printing-support  # Apple's CUPS
 NextBSD-toolchain         # on-machine clang 19.1.7, gmake, pkgconf (+ cmake, autotools)
-NextBSD-gershwin-support  # git (Apple's 2.50.1, client only), xdotool, lcms2
+NextBSD-gershwin-support  # git (Apple's 2.50.1, client only), wget, xdotool, lcms2
 NextBSD-gnustep           # later (phase 2): GNUstep core, once nextbsd-gnustep exists
 ```
 
@@ -233,7 +233,8 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
     `_lp`/`_lpadmin` accounts, config in nextbsd-overlays, and the `lp`/`lpr` clash with base resolved.
 
 **P4, gershwin-nextbsd-support**
-11. **git** (D9: Apple's `Git-155` / 2.50.1, client only, our own build in place of Apple's Xcode Makefile), xdotool and lcms2 (and sqlite3, if only Gershwin needs
+11. **git** (D9: Apple's `Git-155` / 2.50.1, client only, our own build in place of Apple's Xcode Makefile),
+    **wget** (D8: 1.25.0, minimal), xdotool and lcms2 (and sqlite3, if only Gershwin needs
     it).
 
 **P5, nextbsd-gnustep (phase 2)**
