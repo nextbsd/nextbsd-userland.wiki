@@ -67,6 +67,16 @@ nextbsd-xlibre      the XLibre server, input/video drivers, input stack, xkb, to
   repo (`patches/`, provenance noted per patch). Upstream build systems (meson, autotools, CMake) are used
   as they are, never rewritten as hand-made makefiles: NetBSD did that, and its Mesa has been frozen at 21.3.7
   since 2022.
+- **Upstream, not another BSD's tree (decided).** The sources are upstream XLibre, Mesa, libdrm and the X.Org
+  libraries, not NetBSD's `xsrc` or OpenBSD's `xenocara`.
+  - Both replace upstream build systems with their own makefiles: NetBSD's Mesa has been stuck at 21.3.7
+    since 2022.
+  - Both carry X.Org rather than XLibre.
+  - xenocara is tied to OpenBSD's kernel (`wscons` input, privilege separation, `pledge`/`unveil`, its own DRM
+    interfaces).
+
+  They're used as references only: OpenBSD for the trimmed-LLVM-from-the-system-compiler approach (P0) and
+  individual fixes; NetBSD as the lesson to keep upstream build systems.
 - Cross-built on the Linux runners against the FreeBSD base sysroot, the way nextbsd-contrib builds. Build
   tools live only in the CI container and never ship.
 - **The only acceptance gate is existing CI passing as-is.** No new tests or markers. Agents open PRs and
