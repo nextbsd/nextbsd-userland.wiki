@@ -28,7 +28,7 @@ its own repos, each holding only the code for its part, unlike FreeBSD's single 
 | **nextbsd-kernel** | The kernel's own source: core, VM, VFS, network core, the boot-critical drivers and filesystems compiled in, and NextBSD's Mach and IOKit work |
 | **nextbsd-kernel-extensions** | The source of every FreeBSD-derived driver, filesystem and protocol that ships as a kext, each built into its own bundle |
 | **nextbsd-kernel-extensions-graphics** | The source of the graphics drivers ported from Linux (drm-kmod) |
-| NVIDIA | Proprietary, kept apart from the other two (D3) |
+| **nextbsd-kernel-extensions-nvidia** | The NVIDIA kexts. Proprietary, so in its own repo, apart from the other two (D3) |
 
 This is Apple's layout (`xnu` for the kernel, separate projects for kexts), not packaging wrappers
 around a FreeBSD build. The repos are split by license and origin.
@@ -127,8 +127,8 @@ Other principles:
 |---|---|---|
 | D1 | Where the FreeBSD module kexts are built | **nextbsd-kernel-extensions** (maintainer's direction). It builds against a kernel SDK the kernel publishes (P2), and later holds the module source itself (E22). Audit 2 recommended building inside nextbsd-kernel, but that runs against the end state |
 | D2 | Graphics repo | **Decided: rename** today's `nextbsd-kernel-extensions` (code, issues and releases unchanged) to **`nextbsd-kernel-extensions-graphics`**, and its package to `NextBSD-kernel-extensions-graphics`. Then a **brand-new** `nextbsd-kernel-extensions` repo and `NextBSD-kernel-extensions` package for the FreeBSD kexts (P1) |
-| D3 | NVIDIA | A separate workflow in the graphics repo for now. Its own repo (`nextbsd-kernel-extensions-nvidia`) if licensing or the branch handling of [nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383) calls for it |
-| D4 | Packages | One package per repo: `NextBSD-kernel-extensions` (all FreeBSD kexts and their firmware), the graphics package, and NVIDIA. Firmware is about 506 MB of the amd64 total against about 125 MB of kext code; splitting it out is deferred until size matters |
+| D3 | NVIDIA | **Decided: its own repo, `nextbsd-kernel-extensions-nvidia`,** and package `NextBSD-kernel-extensions-nvidia`. It is the only proprietary code, ships several driver branches side by side ([nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383)), and follows NVIDIA's release schedule. Created in P1, so the NVIDIA build moves once, straight out of today's repo |
+| D4 | Packages | One package per repo: `NextBSD-kernel-extensions` (all FreeBSD kexts and their firmware), `NextBSD-kernel-extensions-graphics`, and `NextBSD-kernel-extensions-nvidia`. Firmware is about 506 MB of the amd64 total against about 125 MB of kext code; splitting it out is deferred until size matters |
 | D5 | Keep-in-kernel set | Audit 1 §2a. Add **em** back (retire `IntelEthernet.kext`). Compile the **net80211 core and all its plug-ins into both arches**, since they never autoload |
 | D6 | The "compile it in" tickets | [kernel#228](https://github.com/nextbsd/nextbsd-kernel/issues/228) (UDF/iconv): kexts once the filesystem loader works, compiled in until then. [#230](https://github.com/nextbsd/nextbsd-kernel/issues/230) (ZFS): compile in only if ZFS root is supported. [#231](https://github.com/nextbsd/nextbsd-kernel/issues/231): netgraph core and the Bluetooth protocol stack compiled in; ng_ubt and ubtbcmfw become USB-matched kexts. [#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): needed regardless |
 | D7 | Bundle naming | The catalog's `org.nextbsd.<group>.<Name>` scheme, applied **uniformly** (CamelCase, including filesystems), keyed per `.ko`, with aliases listed |
@@ -174,9 +174,17 @@ and all 19 consumers swallow errors.
    - it skips modules compiled into the kernel and modules marked to drop (`MODULES_OVERRIDE`).
    Once it publishes, the graphics repo deletes its own `modules` job and the IntelWiFi and
    IntelEthernet steps. Those have moved or are retired (P3); none of the graphics code changes.
-   NVIDIA becomes its own workflow in the graphics repo (D3).
 10. **Create the new `NextBSD-kernel-extensions` package** for the FreeBSD kexts, also a dependency
     of `NextBSD-everything`.
+11. **Create `nextbsd-kernel-extensions-nvidia`** (D3). This can happen any time after step 5; it doesn't
+    reuse a name, so it needs no gate.
+    - Move the NVIDIA build out of the graphics repo: the `nvidia build` job and its tools
+      (`nvidia-activate.sh`, `nvidia-mkbundle.sh`, `nvidia-portpatch.sh`, `gen-nvidia-personalities.sh`).
+    - Transfer the NVIDIA issues to the new repo.
+    - The new repo receives the kernel's `kernel-updated` dispatch and carries the same build-ID check (P0).
+    - Package it as `NextBSD-kernel-extensions-nvidia`, a dependency of `NextBSD-everything` as the NVIDIA
+      kexts are today.
+    - Point its consumers (nextbsd-pkg, nextbsd `build.sh`, the PR lanes) at it, failing loudly.
 
 Side effects to accept:
 - Links in existing issue and PR text (about 124 issues and PRs), such as
@@ -188,26 +196,26 @@ Side effects to accept:
   when the maintainer runs pkg.
 
 ### P2 — kernel SDK (the first step toward separate repos)
-11. The kernel publishes a **kernel SDK** artifact with each build:
+12. The kernel publishes a **kernel SDK** artifact with each build:
    - the kernel headers;
    - the generated configuration headers (`opt_*.h`) and the config;
    - the exported-symbol list;
    - the build ID.
-12. nextbsd-kernel-extensions (and the graphics repo) build **only** against the SDK, never against
+13. nextbsd-kernel-extensions (and the graphics repo) build **only** against the SDK, never against
    the kernel's source or object tree. Module source still comes from `freebsd-src` for now. This is
    the NextBSD analogue of building kexts against Kernel.framework, and the boundary the later
    source split relies on.
 
 ### P3 — kernel-side cleanups
-13. [kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): `kldload` of a module that is
+14. [kernel#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): `kldload` of a module that is
     already compiled in returns `EEXIST`.
-14. **em** back into `config/NEXTBSD`; retire `IntelEthernet.kext` and its personality
+15. **em** back into `config/NEXTBSD`; retire `IntelEthernet.kext` and its personality
     generator in the same change.
-15. Compile net80211 and its plug-ins into both arches (`device wlan` on arm64 and RPI5).
-16. Apply D6 to #228, #230 and #231.
+16. Compile net80211 and its plug-ins into both arches (`device wlan` on arm64 and RPI5).
+17. Apply D6 to #228, #230 and #231.
 
 ### P4 — data-driven conversion
-17. **One directory per kext** in the new nextbsd-kernel-extensions, e.g. `IntelWiFi/`, like Apple's
+18. **One directory per kext** in the new nextbsd-kernel-extensions, e.g. `IntelWiFi/`, like Apple's
     one project per kext. Each holds a small description file (a plist or similar) with:
     - the module name or names it wraps, per arch;
     - bundle ID and kext name;
@@ -220,7 +228,7 @@ Side effects to accept:
     directory, so the build must not assume where it is. The directories are seeded from audit 1's
     data file and the maintainer's catalog (audit 1 §6 lists the fields). A combined table can be
     generated from them as a report, but the directories are what gets edited.
-18. **One generic build loop replaces the per-kext steps.** For each kext directory it:
+19. **One generic build loop replaces the per-kext steps.** For each kext directory it:
     - generates `OSBundleLibraries` from `MODULE_DEPEND`;
     - generates `IOKitPersonalities` from `MODULE_PNP_INFO`, using `kldxref`'s parsing;
     - records the module names it provides (for kextd's name index);
@@ -228,25 +236,25 @@ Side effects to accept:
     - stages firmware into `Resources/`.
 
     Start with IntelWiFi to prove parity.
-19. A generated codeless **`System.kext`** describes what is compiled into the kernel, versioned per
+20. A generated codeless **`System.kext`** describes what is compiled into the kernel, versioned per
     kernel build. It lets kexts declare dependencies on built-in code and turns the skew panic into
     a clean refusal.
-20. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
+21. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
     `MODULE_DEPEND` satisfied. Boot coverage: one boot with everything installed, plus autoload
     checks for the devices qemu presents.
-21. Add kext directories until the full set is covered, one category at a time.
+22. Add kext directories until the full set is covered, one category at a time.
 
 ### P5 — kextd and the matcher
-22. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
+23. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
     `KextManager.c` built into libIOKit. This unblocks #436 and #92.
-23. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
+24. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
     [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50).
-24. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
-25. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
+25. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
+26. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
     sdhci, snd_hda and USB drivers can't leave the kernel.
 
 ### P6 — kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52))
-26. The `kern_kldload` pre-hook from D9:
+27. The `kern_kldload` pre-hook from D9:
     - It covers `vfs_byname_kld` (`mount -t X`), netgraph `ng_*`, LinuxKPI `request_module`, and
       userland `kldload("foo.ko")`.
     - It never asks kextd while holding `kld_sx` or the busy lock, never for `MODULE_DEPEND`
@@ -255,8 +263,8 @@ Side effects to accept:
     - It honours the D10 opt-in.
 
 ### P7 — on-demand consumers
-27. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
-28. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
+28. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
+29. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
     automounter work in [nextbsd#537](https://github.com/nextbsd/nextbsd/issues/537).
 
 ## Constraints from the source split (E22)
@@ -290,11 +298,11 @@ E21 must not scaffold anything E22 would have to undo:
 2. **Deadlock in the kernel hook** if P6's lock rules are not enforced.
 3. **Generated personalities for hundreds of drivers can autoload drivers no one has tested.**
    Keep boot-critical drivers compiled in, and rely on the everything-installed boot.
-4. **USB and ACPI drivers won't autoload until P5 item 25.** Moving them out of the kernel before
+4. **USB and ACPI drivers won't autoload until P5 item 26.** Moving them out of the kernel before
    then looks like a regression.
 5. **Reusing the `nextbsd-kernel-extensions` name** (P1). If the gate in step 8 misses a working
    reference, it silently fetches from or dispatches to the wrong repo.
-6. **Graphics stays a cross-repo handoff.** The build-ID gate makes skew visible and blocks
+6. **Graphics and NVIDIA stay cross-repo handoffs.** The build-ID gate makes skew visible and blocks
    packaging, but doesn't prevent the lag.
 7. **Per-arch divergence:** about 100 modules differ between amd64 and arm64.
 8. **The kernel SDK (P2) is new interface surface.** If it leaves out a generated header, module
