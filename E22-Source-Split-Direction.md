@@ -33,7 +33,7 @@ Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced dai
 | **nextbsd-kernel** | The kernel source only: core, VM, VFS, network core, the drivers and filesystems kept compiled in, Mach and IOKit. Publishes the kernel SDK |
 | **nextbsd-kernel-extensions** | The source of every FreeBSD-derived driver, filesystem and protocol shipped as a kext, one directory per kext |
 | **nextbsd-kernel-extensions-graphics** | The graphics driver source. The existing `drm-kmod` fork either moves in or becomes the import source |
-| **The FreeBSD base repo** (today nextbsd-freebsd-compat, renamed once it holds source; new name to be decided) | The FreeBSD-derived base source it builds today from `/usr/src`: libc, libraries, PAM, command suites. It can't be called "userland": **nextbsd-userland** is already the Darwin userland (launchd, configd, IOKit and so on) and keeps that name. The name, and whether it is one repo or Apple-style per-project repos, is for E22's audits |
+| **The FreeBSD base repo** (today nextbsd-freebsd-compat; leading candidate: **merge into nextbsd-contrib**) | The FreeBSD-derived base source it builds today from `/usr/src`: libc, libraries, PAM, command suites. It can't be called "userland": **nextbsd-userland** is already the Darwin userland (launchd, configd, IOKit and so on) and keeps that name. **nextbsd-contrib** fits FreeBSD's own meaning of `contrib/`, code taken from other projects and shipped in base, which is what this set is from NextBSD's point of view. It already holds sudo, zsh and pico. The alternative is a renamed nextbsd-freebsd-compat |
 | ~~nextbsd/freebsd-src~~ | **Goes away.** Each repo's sync script imports straight from upstream FreeBSD (`freebsd/freebsd-src` at the pinned release tag), so there is no fork to keep |
 
 ## Upstream path ownership and syncing
@@ -61,13 +61,18 @@ Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced dai
 2. **Kernel:** shed what it doesn't build, and own its paths.
 3. **Extensions and graphics:** behind E21's SDK boundary, move each kext's source into its
    directory.
-4. **FreeBSD base set:** import into the FreeBSD base repo (renamed from nextbsd-freebsd-compat).
+4. **FreeBSD base set:** import into the FreeBSD base repo (nextbsd-contrib, or a renamed
+   nextbsd-freebsd-compat).
 5. **`nextbsd/freebsd-src`:** retired once nothing builds from it, along with its daily sync.
 
 ## Open questions for E22's audits
 
-- The FreeBSD base repo's name (anything but "userland") and shape: one repo, or Apple-style
-  per-project repos.
+- The FreeBSD base repo: merge into **nextbsd-contrib** (leading candidate) or rename
+  nextbsd-freebsd-compat. If merged:
+  - one upstream path list and sync script per source (FreeBSD, sudo, zsh, pico);
+  - the packages can stay separate (`NextBSD-contrib`, `NextBSD-freebsd-compat`) even though they share a repo.
+
+  The name must not include "userland". Also to decide: one repo, or Apple-style per-project repos.
 - Toolchain: a full `llvm-project` fork, or pinned upstream plus patches. Whether the userland builds
   move onto the same toolchain image.
 - How the vendor import is done (`git subtree`, vendor branches, or a scripted copy plus provenance
