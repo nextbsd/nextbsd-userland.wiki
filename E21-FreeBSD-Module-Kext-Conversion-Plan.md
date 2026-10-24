@@ -193,13 +193,13 @@ N2. **Get `drm.ko` from the published graphics kexts, not by rebuilding drm-kmod
     built against drm-kmod's 6.12 source, and its configure step reads symbols from the built `drm.ko`
     (`CONFTEST_BSD_KMODPATHS`). Today the job takes `drm.ko` from the drm-kmod job (`needs: drm-kmod`).
     In the new repo:
-    - when today's repo publishes its graphics kexts, it dispatches to the NVIDIA repo;
-    - the NVIDIA build downloads that release and takes `drm.ko` (and its siblings) out of
-      `IOGraphics.kext`, which wraps the unmodified `.ko`;
+    - the NVIDIA build downloads the currently published graphics kexts and takes `drm.ko` and
+      `dmabuf.ko` out of `IOGraphics.kext` and `DMABuf.kext`, which wrap the unmodified `.ko`;
     - it checks the kernel build ID matches (P0), then builds.
 
-    The chain becomes kernel → graphics → NVIDIA. At runtime the NVIDIA kext also depends on
-    `IOGraphics.kext` through `OSBundleLibraries`.
+    **No automatic trigger for now** (maintainer decision): the graphics repo does not dispatch to the
+    NVIDIA repo. After new graphics kexts publish, the NVIDIA build is run by hand. At runtime the
+    NVIDIA kext depends on `IOGraphics.kext` through `OSBundleLibraries`.
 N3. **Package `NextBSD-kernel-extensions-nvidia`,** a dependency of `NextBSD-everything` as the NVIDIA
     kexts are today. Remove the NVIDIA kexts from today's package in the same change.
 N4. **Point the consumers at the new repo,** failing loudly: nextbsd-pkg, nextbsd `build.sh`, the PR
@@ -215,7 +215,7 @@ Bug fixes only: no repo is renamed and no code is removed.
    freebsd-src's `sync-fork.yml` dispatches `upstream-updated` regardless. Also limit nextbsd-kernel's
    `push` trigger to main and add `concurrency`, so PRs no longer build twice. After a kernel merge,
    the kexts are deliberately stale until the chain runs; step 3's build-ID check makes packaging and
-   images refuse that mismatch instead of shipping it. (NVIDIA is triggered by the graphics publish, N2.)
+   images refuse that mismatch instead of shipping it. (The NVIDIA build is run by hand, N2.)
 2. **Kernel:** extract the source preparation (patches, `src-overlay/`, config) into
    `ci/prepare-src.sh`. The kext repo runs it at the dispatched `sha`.
 3. **Kernel and kext repo:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
