@@ -349,9 +349,9 @@ E21 must not scaffold anything E22 would have to undo:
    reads source locations from the kext directories. The `freebsd-src` checkout it uses for now comes
    from one place: today the toolchain image. In E22 `nextbsd/freebsd-src` goes away and module source
    is imported from upstream FreeBSD into the kext directories.
-4. **The toolchain is referenced by image tag only.** In E22 it becomes nextbsd-toolchain, built from
-   `llvm-project` rather than from `freebsd-src`'s copy, so nothing in E21 should depend on Clang
-   coming from `freebsd-src`.
+4. **The toolchain is referenced by image tag only.** Today the image installs an unpinned `clang-19`
+   from apt.llvm.org. In E22 it becomes nextbsd-toolchain, building `llvm-project` at a pinned tag, so
+   nothing in E21 should depend on where the compiler comes from.
 5. **Compiled in vs kext is also source ownership.** In E22 each repo owns a non-overlapping list of
    upstream paths. Moving a module between the kernel and a kext (P3, D5, D6) then moves its paths
    between repos, so E21's keep-in-kernel decisions should be made per module and recorded in the kext

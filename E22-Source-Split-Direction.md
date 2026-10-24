@@ -18,7 +18,7 @@ Every repo in the `nextbsd` org, as of 2026-10-24. "Pending" marks something not
 | **nextbsd-kernel-extensions-graphics** | Doesn't exist | The graphics kexts (drm-kmod), with the graphics driver source | **New, by renaming today's nextbsd-kernel-extensions** (E21); **imports graphics source** (E22) |
 | **nextbsd-kernel-extensions-nvidia** | Doesn't exist (NVIDIA builds as a job in today's nextbsd-kernel-extensions) | The NVIDIA kexts, kept apart because they are proprietary | **New, split out first** (E21, before anything else): takes over the NVIDIA build, built against the published graphics kexts |
 | **drm-kmod** | Fork of `freebsd/drm-kmod` | Pending | **Pending** (E22): moves into the graphics repo, or stays as its import source |
-| **nextbsd-kernel-toolchain** | Containers that bake a full `freebsd-src` checkout and build Clang from its `contrib/llvm-project` | `nextbsd-toolchain`: builds `llvm-project` itself, for every repo | **Renamed to `nextbsd-toolchain`** (E22) |
+| **nextbsd-kernel-toolchain** | Containers that bake a full `freebsd-src` checkout. The compiler is **not** built from it: the image installs `clang-19`/`lld-19` from apt.llvm.org (the `llvm-toolchain-noble-19` channel, so an unpinned 19.x point release), passed to `make.py` as `CROSS_BINDIR` | `nextbsd-toolchain`: builds `llvm-project` itself at a pinned tag (matching base: `llvmorg-19.1.7` for 15.1), for every repo. The same build also produces the tiny runtime `libLLVM` for Mesa's llvmpipe | **Renamed to `nextbsd-toolchain`** (E22) |
 | **nextbsd-freebsd-compat** | Scripts only (146 KB) that build the FreeBSD base set (libc, libraries, PAM, command suites) from `/usr/src` | Pending | **Pending** (E22): retired, with its source going into nextbsd-contrib (leading candidate), or renamed to hold the source itself |
 | **nextbsd-contrib** | Third-party programs in base: sudo, zsh, pico, built from source | Code from other projects shipped in base: sudo, zsh, pico, pkg, and probably the FreeBSD base set | **Absorbs pkg's source** ([pkg design](https://github.com/nextbsd/nextbsd-pkg/wiki/NextBSD-pkg-only-from-NextBSD), before E21). **Pending:** the FreeBSD base set (E22, leading candidate) |
 | **nextbsd-pkg** | The packaging pipeline: turns the component repos' artifacts into packages and publishes the NextBSD flat repo | The same pipeline, also packaging the new FreeBSD kexts and the renamed graphics kexts, with a kernel build-ID check | **Extended** (E21); packages NextBSD's own pkg built by nextbsd-contrib. Stays a pipeline. A rename (e.g. `nextbsd-pkg-repo`) only after the repo URL stops depending on the repo name |
@@ -39,9 +39,10 @@ not packaging wrappers around a FreeBSD build.
 
 Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced daily):
 
-- **nextbsd-kernel-toolchain** bakes a full checkout into a container and runs FreeBSD's
-  `kernel-toolchain`, building Clang from `contrib/llvm-project` *inside* `freebsd-src`. The kernel
-  and module builds run in that container.
+- **nextbsd-kernel-toolchain** bakes a full checkout into a container. The compiler comes from
+  apt.llvm.org (`clang-19`/`lld-19`, an unpinned 19.x point release), not from `freebsd-src`. FreeBSD's
+  `contrib/llvm-project` is stripped of its CMake files, so only FreeBSD's own build can compile it.
+  The kernel and module builds run in that container.
 - **nextbsd-kernel** patches and builds the kernel from it.
 - **nextbsd-kernel-extensions** builds the modules from it (E21 changes how).
 - **nextbsd-freebsd-compat** holds only scripts (146 KB). They build the FreeBSD base set (libc,
@@ -52,7 +53,7 @@ Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced dai
 
 | Repo | Holds |
 |---|---|
-| **nextbsd-toolchain** (renamed from nextbsd-kernel-toolchain) | The compiler toolchain for every repo, not only the kernel. Pins and builds upstream `llvm-project` at a release tag, holding NextBSD's patches and build files rather than all of LLVM (Apple keeps a full fork, `apple/llvm-project`; to decide in E22) |
+| **nextbsd-toolchain** (renamed from nextbsd-kernel-toolchain) | The compiler toolchain for every repo, not only the kernel. Pins and builds upstream `llvm-project` at a release tag (today the compiler is an unpinned apt.llvm.org `clang-19`), holding NextBSD's patches and build files rather than all of LLVM (Apple keeps a full fork, `apple/llvm-project`; to decide in E22). Also builds the tiny runtime `libLLVM` for Mesa's llvmpipe from the same pin |
 | **nextbsd-kernel** | The kernel source only: core, VM, VFS, network core, the drivers and filesystems kept compiled in, Mach and IOKit. Publishes the kernel SDK |
 | **nextbsd-kernel-extensions** | The source of every FreeBSD-derived driver, filesystem and protocol shipped as a kext, one directory per kext |
 | **nextbsd-kernel-extensions-graphics** | The graphics driver source. The existing `drm-kmod` fork either moves in or becomes the import source |
