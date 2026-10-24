@@ -34,6 +34,7 @@ These are the FreeBSD packages it installs for building and running GNUstep and 
 | D7 | **ICU is 76.1**, not 74. The `.74` names in nextbsd-userland are mislabelled |
 | D8 | **wget: kept, in gershwin-nextbsd-support** (maintainer, 2026-10-24), because it is small and Gershwin tools use it (see "What wget is used for"). GNU wget 1.25.0, minimal: base OpenSSL and zlib, no NLS, no libpsl/libidn2/pcre2; about 1–2 MB (estimate). **GPLv3** (Apple avoids GPLv3, which is why macOS ships neither wget nor a newer bash), so it stays in the Gershwin-only package, not the default base |
 | D9 | **git: Apple's Git, client only, vendored into gershwin-nextbsd-support**, not base (maintainer, 2026-10-24). **Source:** apple-oss-distributions `Git-155` (2025-10), which is **upstream Git 2.50.1, unmodified**. Apple adds only packaging: an Xcode/`xcrun` Makefile (we write our own build), build options, a `gitconfig` using the macOS Keychain helper (`osxkeychain`, dropped on NextBSD) with `defaultBranch = main`, and prebuilt docs. Its one patch file (CVE-2021-21300) isn't applied and has been upstream since 2.30.2. **2.50.1 predates Rust** (optional in 2.52, on by default in 2.53, mandatory in Git 3.0, expected around the end of 2026), so we follow Apple's pin and Apple's eventual Rust decision. **Client only:** `git` plus the `git-remote-http`/`https` helpers (libcurl from nextbsd-userland) and SSH via base OpenSSH. `upload-pack`/`receive-pack` are built into `git` and stay. **Left out:** `git-daemon`, `git-http-backend`, gitweb, `git-shell`, `git-instaweb`, `git-svn`/`git-cvs*`/`git-p4`, `send-email`, `gitk`/`git-gui`, and anything needing Perl, Python, Tcl or gettext. GPLv2, kept out of the default base. Why not elsewhere: no BSD puts git in base (macOS ships it only with Xcode / Command Line Tools; FreeBSD/NetBSD use ports/pkgsrc; OpenBSD keeps CVS and wrote Game of Trees). `got` (ISC) reads Git repositories but has its own command line, isn't a `git` replacement, and would mean rewriting Gershwin's scripts |
+| D10 | **Gershwin builds and installs itself into `/System`** (maintainer, 2026-10-24), with gnustep-make's `gershwin` layout, as today. NextBSD provides its requirements: the libraries in `/usr` and `/usr/X11`, and the optional `NextBSD-toolchain` for building on the machine. **Open:** whether that includes GNUstep's core (libobjc2, gnustep-make/base/gui/back). If it does, `nextbsd-gnustep` (P5) is dropped so `/System` doesn't have two owners. Either way, Gershwin's uninstall must remove only what it installed (risk 4) |
 
 **pkgconf vs pkg-config.** They do the same job: both read the same `.pc` files and take the same command-line
 flags.
@@ -237,7 +238,7 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
     **wget** (D8: 1.25.0, minimal), xdotool and lcms2 (and sqlite3, if only Gershwin needs
     it).
 
-**P5, nextbsd-gnustep (phase 2)**
+**P5, nextbsd-gnustep (phase 2; likely dropped, see D10)**
 12. Cross-build GNUstep's core in the `gershwin` layout at Gershwin's pins: a Linux-native libobjc2+make+base for
     `plmerge`, and a NextBSD cross-config for gnustep-base.
 
