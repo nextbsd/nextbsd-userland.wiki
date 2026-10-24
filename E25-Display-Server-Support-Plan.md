@@ -40,7 +40,7 @@ From audit 1. None of these links an X library.
 | pixman | 0.46.4 | xlibs | `/usr/lib/libpixman-1.so.0` |
 | expat | 2.9.0 | xlibs | public `/usr/lib/libexpat.so.1` (base's private `libbsdxml` is unaffected) |
 | freetype | 2.15.0 | xlibs | `/usr/lib/libfreetype.so.6` |
-| fontconfig (+ gperf host tool) | 2.18.3 | xlibs | `/usr/lib/libfontconfig.so.1`, config `/etc/fonts`, cache `/var/cache/fontconfig`, fonts from `/System/Library/Fonts`, `/Library/Fonts`, `/Network/Library/Fonts`, `~/Library/Fonts`, then `/usr/X11/share/fonts` |
+| fontconfig (+ gperf host tool) | 2.18.3 | xlibs | `/usr/lib/libfontconfig.so.1`, config `/etc/fonts`, cache `/var/cache/fontconfig`, fonts from `/System/Library/Fonts`, `/Local/Library/Fonts`, `/Network/Library/Fonts`, `~/Library/Fonts`, then `/usr/X11/share/fonts` |
 | libxkbcommon (core) | 1.13.2 | xlibs | `/usr/lib/libxkbcommon.so.0`; xkb root `/usr/share/X11/xkb`, extra path `/etc/xkb`, X locale root stays `/usr/X11/share/X11/locale` |
 | xkeyboard-config | 2.48 | xlibre | `/usr/share/X11/xkb` |
 | epoll-shim | 0.0.20240608 | xlibre | `/usr/lib/libepoll-shim*.so.0` |
