@@ -186,6 +186,13 @@ proceed; they don't depend on each other.
 NVIDIA moves out of today's `nextbsd-kernel-extensions` (still under that name) into its own repo first.
 It reuses no name, so it needs no gate, and every later step then has one less thing to carry.
 
+> **Blocked (2026-10-24, maintainer decision)** pending a plan for a NextBSD-built Mesa
+> (`nextbsd-xlibre`). The build pins the driver but fetches FreeBSD's patches from `freebsd-ports/main`
+> and `libgbm.so.1` from the current `mesa-libs` package. If NextBSD ships its own Mesa, the NVIDIA
+> bundle stops carrying `libgbm.so.1` and depends on it instead. Details on
+> [nextbsd#547](https://github.com/nextbsd/nextbsd/issues/547). The rest of E21 (P0 onward) does not
+> depend on this and can proceed.
+
 N1. **Create `nextbsd-kernel-extensions-nvidia`** (D3), and move the NVIDIA build into it: the
     `nvidia build` job and its tools (`nvidia-activate.sh`, `nvidia-mkbundle.sh`, `nvidia-portpatch.sh`,
     `gen-nvidia-personalities.sh`). Transfer the NVIDIA issues.
