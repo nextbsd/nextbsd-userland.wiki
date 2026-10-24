@@ -338,7 +338,7 @@ integration, not a requirement for running AppImages **[I]**.
 - Size: FreeBSD closures are 5.4 MiB and 5.3 MiB (with lz4, lzo2, zstd and fusefs-libs3) **[V catalogue]**. A
   trimmed NextBSD build is about 3 MiB in total **[E]**.
 
-**Placement recommendation:**
+**Placement recommendation** (superseded by D12: the maintainer put squashfs in nextbsd-gershwin-support):
 - Both are third-party, non-Apple and non-FreeBSD, and E15 owns mounting. Put **libfuse3 + squashfuse +
   squashfs-tools-ng (+ zstd/lz4 if not otherwise available)** in **`nextbsd-contrib`** as part of base
   (`NextBSD-contrib`). kernel#60's goal is AppImages on NextBSD, so it fits base, and Gershwin then needs no extra
