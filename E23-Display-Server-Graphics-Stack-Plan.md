@@ -178,6 +178,12 @@ transferred.
 | 18 | Retire nextbsd-ports | [nextbsd#572](https://github.com/nextbsd/nextbsd/issues/572) |
 | Later | Vulkan, lavapipe, zink | [nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2) |
 
+## Required to close this epic
+
+Besides its own tickets, this epic closes only when this E15 ticket is done (maintainer, 2026-10-24):
+
+- [nextbsd-userland#451](https://github.com/nextbsd/nextbsd-userland/issues/451): a `squashfs.fs` filesystem bundle, so squashfs images mount under `/Volumes` through `diskarbitrationd` and Workspace asks DiskArbitration instead of running `squashfuse` itself. It depends on the E15 DiskArbitration tickets (nextbsd-userland#192, #194, #195, #197, #198) and on nextbsd-gershwin-support#3. The epic issue lists it as a blocker.
+
 ## Phases
 
 ### P0 — toolchain (nextbsd-toolchain)

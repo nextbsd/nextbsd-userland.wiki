@@ -226,6 +226,12 @@ Epic [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574) (2026-10-24). 
 | 13 | Packages | [nextbsd-pkg#27](https://github.com/nextbsd/nextbsd-pkg/issues/27) |
 | 14 | Final step (Gershwin repos) | [nextbsd#581](https://github.com/nextbsd/nextbsd/issues/581) |
 
+## Required to close this epic
+
+Besides its own tickets, this epic closes only when this E15 ticket is done (maintainer, 2026-10-24):
+
+- [nextbsd-userland#451](https://github.com/nextbsd/nextbsd-userland/issues/451): a `squashfs.fs` filesystem bundle, so squashfs images mount under `/Volumes` through `diskarbitrationd` and Workspace asks DiskArbitration instead of running `squashfuse` itself. It depends on the E15 DiskArbitration tickets (nextbsd-userland#192, #194, #195, #197, #198) and on nextbsd-gershwin-support#3. The epic issue lists it as a blocker.
+
 ## Phases
 
 Each item becomes a ticket under nextbsd#574 when this plan is agreed.
