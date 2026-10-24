@@ -198,6 +198,8 @@ transferred.
    Pi 5 has one render node.
 6. The X client libraries in build order (audit 3), plus `libXtst`, `libXinerama`, `libxkbcommon` and
    `libXmu`/`libXt`/`libSM`/`libICE` for the tools.
+   **Added for GNUstep (E24, [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574)):** `xcb-util`,
+   `xcb-util-wm`, `xcb-util-cursor`, `libXcomposite`, `libXft` (with freetype and fontconfig).
 
 ### P2 — nextbsd-mesa
 7. libglvnd 1.7.0 and Mesa 26.2.5 with D6–D8 and the nextbsd-ports Mesa patches, linked statically against
@@ -211,7 +213,7 @@ transferred.
 11. The XLibre server 25.2.2 (modesetting + glamor, D9) with the FreeBSD server patches (D11).
 12. Drivers: input `libinput`, `evdev`, `joystick`, `keyboard`, `mouse`, `synaptics`, `vmmouse` (amd64);
     video `scfb`, `vesa` (amd64). Each driver is an `autoreconf` build of its 25.0.x tag.
-13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, `xdotool`.
+13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, `xdotool`, and `xrandr` (added for E24).
 
 ### P4 — packaging and integration
 14. nextbsd-pkg packages `NextBSD-xlibs`, `NextBSD-mesa` and `NextBSD-xlibre` per arch (D13), and solves D14.
