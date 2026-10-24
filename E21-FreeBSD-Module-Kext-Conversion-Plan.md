@@ -41,12 +41,12 @@ once it owned its drivers, its hardware support collapsed (audit 4).
 What this epic **does** do is make the split cheap later. Two requirements:
 1. **The SDK boundary.** The kernel publishes a versioned kernel SDK, and the extension repos build
    *only* against it, never against the kernel's source or object tree (P2).
-2. **A source-agnostic mapping.** Each kext is described by a row in a mapping file that names its
-   source directory. Today that points into `freebsd-src`. Later a row can point at source inside
-   the repo, so moving one module is a one-row change (P4).
+2. **One directory per kext.** Each kext has its own directory in nextbsd-kernel-extensions, whose
+   description file names its source path. Today that points into `freebsd-src`. Later the source moves
+   into the directory itself, so moving one module is a change to one directory (P4).
 
-The source split itself is a later epic, done module by module, when NextBSD needs real changes to
-a module (see "Later: the source split").
+The source split itself is its own epic, [E22](E22-Source-Split-Direction), done module by module.
+E21 has to respect it; see "Constraints from the source split (E22)".
 
 Other principles:
 - **The kext is the packaging and matching layer.** The FreeBSD driver code stays unchanged
@@ -125,7 +125,7 @@ Other principles:
 
 | # | Decision | Default |
 |---|---|---|
-| D1 | Where the FreeBSD module kexts are built | **nextbsd-kernel-extensions** (maintainer's direction). It builds against a kernel SDK the kernel publishes (P2), and later holds the module source itself (the later source-split epic). Audit 2 recommended building inside nextbsd-kernel, but that runs against the end state |
+| D1 | Where the FreeBSD module kexts are built | **nextbsd-kernel-extensions** (maintainer's direction). It builds against a kernel SDK the kernel publishes (P2), and later holds the module source itself (E22). Audit 2 recommended building inside nextbsd-kernel, but that runs against the end state |
 | D2 | Graphics repo | **Decided: rename** today's `nextbsd-kernel-extensions` (code, issues and releases unchanged) to **`nextbsd-kernel-extensions-graphics`**, and its package to `NextBSD-kernel-extensions-graphics`. Then a **brand-new** `nextbsd-kernel-extensions` repo and `NextBSD-kernel-extensions` package for the FreeBSD kexts (P1) |
 | D3 | NVIDIA | A separate workflow in the graphics repo for now. Its own repo (`nextbsd-kernel-extensions-nvidia`) if licensing or the branch handling of [nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383) calls for it |
 | D4 | Packages | One package per repo: `NextBSD-kernel-extensions` (all FreeBSD kexts and their firmware), the graphics package, and NVIDIA. Firmware is about 506 MB of the amd64 total against about 125 MB of kext code; splitting it out is deferred until size matters |
@@ -200,12 +200,20 @@ Side effects to accept:
 16. Apply D6 to #228, #230 and #231.
 
 ### P4 — data-driven conversion
-17. A `kexts.tsv` mapping file in nextbsd-kernel-extensions: one row per `.ko`, per arch. It is
-    seeded from audit 1's TSV and the maintainer's catalog, using audit 1 §6's schema:
-    disposition, bundle ID, aliases, match source, `requested_by`, firmware, category. Its **source
-    directory** column says where the module's code is. Today that is always a path in
-    `freebsd-src`; the build must not assume it, so a later row can point inside the repo.
-18. **One generic wrap loop replaces the per-kext steps.** For each `kext` row it:
+17. **One directory per kext** in the new nextbsd-kernel-extensions, e.g. `IntelWiFi/`, like Apple's
+    one project per kext. Each holds a small description file (a plist or similar) with:
+    - the module name or names it wraps, per arch;
+    - bundle ID and kext name;
+    - match source (`pnp`, PCI class, ACPI `_HID`, or none);
+    - which load paths must find it (IOKit, `mount -t`, netgraph, kernel by name);
+    - firmware, category, aliases;
+    - the **source path**.
+
+    Today the source path points into `freebsd-src`. In E22 the module's source moves into the same
+    directory, so the build must not assume where it is. The directories are seeded from audit 1's
+    data file and the maintainer's catalog (audit 1 §6 lists the fields). A combined table can be
+    generated from them as a report, but the directories are what gets edited.
+18. **One generic build loop replaces the per-kext steps.** For each kext directory it:
     - generates `OSBundleLibraries` from `MODULE_DEPEND`;
     - generates `IOKitPersonalities` from `MODULE_PNP_INFO`, using `kldxref`'s parsing;
     - records the module names it provides (for kextd's name index);
@@ -219,7 +227,7 @@ Side effects to accept:
 20. Static checks on every kext: undefined symbols (`check-kext-symbols.py`) and every
     `MODULE_DEPEND` satisfied. Boot coverage: one boot with everything installed, plus autoload
     checks for the devices qemu presents.
-21. Grow the mapping file to the full set, one category at a time.
+21. Add kext directories until the full set is covered, one category at a time.
 
 ### P5 — kextd and the matcher
 22. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
@@ -244,19 +252,27 @@ Side effects to accept:
 28. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
     automounter work in [nextbsd#537](https://github.com/nextbsd/nextbsd/issues/537).
 
-## Later: the source split (a separate epic, not part of E21)
+## Constraints from the source split (E22)
 
-Once P2 and P4 hold, the split toward the end state needs no big-bang migration:
+The source split is its own epic, outlined in [E22 direction](E22-Source-Split-Direction).
+E21 must not scaffold anything E22 would have to undo:
 
-- **When:** a module's source moves into nextbsd-kernel-extensions (or the graphics repo) only when
-  there is a reason, typically NextBSD needing real changes to that driver. It moves alone, as a
-  one-row change in the mapping file.
-- **How:** as a **vendor import** (for example `git subtree` from upstream), not a one-time copy.
-  FreeBSD fixes can still be pulled after the split. Apple keeps its open-source imports the same way.
-- **The kernel:** nextbsd-kernel can shed the parts of `freebsd-src` it no longer builds once the
-  modules no longer come from there, leaving only kernel code.
-- **Stable kernel interfaces:** stable kernel programming interfaces, like Apple's `com.apple.kpi.*`,
-  so kexts stop needing an exact kernel build. Until then every kext is tied to one build ID.
+1. **The extension repos build only against the kernel SDK** (P2), never against the kernel's source
+   or object tree. In E22 the kernel repo stops containing the module source.
+2. **One directory per kext, with the source path as data** (P4). In E22 a module's source moves into
+   its directory; nothing else about the kext changes.
+3. **No new hard-coded `freebsd-src` paths in workflows.** The new nextbsd-kernel-extensions workflow
+   reads source locations from the kext directories. The `freebsd-src` checkout it uses for now comes
+   from one place: today the toolchain image, later `nextbsd/freebsd-src` as an import mirror.
+4. **The toolchain is referenced by image tag only.** In E22 it becomes nextbsd-toolchain, built from
+   `llvm-project` rather than from `freebsd-src`'s copy, so nothing in E21 should depend on Clang
+   coming from `freebsd-src`.
+5. **Compiled in vs kext is also source ownership.** In E22 each repo owns a non-overlapping list of
+   upstream paths. Moving a module between the kernel and a kext (P3, D5, D6) then moves its paths
+   between repos, so E21's keep-in-kernel decisions should be made per module and recorded in the kext
+   directory or the kernel's list, not left implicit in the kernel config.
+6. **The renamed graphics repo** (P1) is the future home of the graphics source. The existing
+   `drm-kmod` fork either moves in or becomes its import source (decided in E22).
 
 ## Risks
 
@@ -283,4 +299,4 @@ Once P2 and P4 hold, the split toward the end state needs no big-bang migration:
 - Restoring `/boot/kernel/*.ko` "just in case". It would recreate two parallel module sets with skew.
 - Splitting the in-tree modules across several repos, or building per-category subsets in separate
   jobs. They come from one source tree and build in one pass.
-- Moving any source out of `freebsd-src` in this epic (see "Later: the source split").
+- Moving any source out of `freebsd-src` in this epic; that is [E22](E22-Source-Split-Direction).

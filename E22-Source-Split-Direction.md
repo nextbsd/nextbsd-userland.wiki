@@ -1,0 +1,75 @@
+# E22: splitting `freebsd-src` into NextBSD's own repos — direction
+
+**Status: direction only.** Neither the audits nor the epic exist yet. This page records the target
+so that [E21 (FreeBSD module → kext conversion)](E21-FreeBSD-Module-Kext-Conversion-Plan) builds
+toward it. E21's [constraints from E22](E21-FreeBSD-Module-Kext-Conversion-Plan#constraints-from-the-source-split-e22)
+section lists what that means in practice. E22 starts after E21's plan is settled, with the usual
+process: several audits, a plan on this wiki, then the epic and tickets.
+
+## Goal
+
+Replace `freebsd-src` altogether. Each NextBSD repo holds only the source for its own part, unlike
+FreeBSD's single tree. This is Apple's layout (`xnu`, then one project per kext, Libc, and so on),
+not packaging wrappers around a FreeBSD build.
+
+## Today
+
+Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced daily):
+
+- **nextbsd-kernel-toolchain** bakes a full checkout into a container and runs FreeBSD's
+  `kernel-toolchain`, building Clang from `contrib/llvm-project` *inside* `freebsd-src`. The kernel
+  and module builds run in that container.
+- **nextbsd-kernel** patches and builds the kernel from it.
+- **nextbsd-kernel-extensions** builds the modules from it (E21 changes how).
+- **nextbsd-freebsd-compat** holds only scripts (146 KB). They build the FreeBSD userland set (libc,
+  libraries, PAM, command suites) from `/usr/src`.
+- **drm-kmod** is a separate fork in the org; **nextbsd-contrib** holds sudo, zsh and pico.
+
+## Target repos
+
+| Repo | Holds |
+|---|---|
+| **nextbsd-toolchain** (renamed from nextbsd-kernel-toolchain) | The compiler toolchain for the kernel *and* userland. Pins and builds upstream `llvm-project` at a release tag, holding NextBSD's patches and build files rather than all of LLVM (Apple keeps a full fork, `apple/llvm-project`; to decide in E22) |
+| **nextbsd-kernel** | The kernel source only: core, VM, VFS, network core, the drivers and filesystems kept compiled in, Mach and IOKit. Publishes the kernel SDK |
+| **nextbsd-kernel-extensions** | The source of every FreeBSD-derived driver, filesystem and protocol shipped as a kext, one directory per kext |
+| **nextbsd-kernel-extensions-graphics** | The graphics driver source. The existing `drm-kmod` fork either moves in or becomes the import source |
+| **nextbsd-freebsd-compat**, probably renamed once it holds source | The userland source it builds today from `/usr/src`. Its name ("compat") stops fitting; options include one repo (`nextbsd-base`, `nextbsd-libc`) or Apple-style per-project repos |
+| **nextbsd/freebsd-src** | Stays, but only as the **vendor upstream mirror** the other repos import from. Nothing builds from it directly |
+
+## Upstream path ownership and syncing
+
+- **Each repo owns a list of upstream paths,** committed as `upstream-paths.txt`:
+  - nextbsd-kernel: `sys/kern`, `sys/vm`, `sys/sys`, the compiled-in drivers and so on;
+  - nextbsd-kernel-extensions: the directories its kexts build from;
+  - the userland repo: `lib/...`, `bin/...`, `usr.bin/...`;
+  - the toolchain: `contrib/llvm-project` or upstream `llvm-project`.
+- **The lists never overlap,** so no file lives in two repos. Shared kernel headers belong to
+  nextbsd-kernel and reach the others through the kernel SDK.
+- **Moving a module** between "compiled into the kernel" and "kext" moves its paths from one list to
+  the other.
+- **Sync in two layers:**
+  - **A plain sync script** fetches the pinned upstream tag from `nextbsd/freebsd-src`, takes only that
+    repo's paths, and imports them as a vendor update (`git subtree` or a vendor branch), leaving the
+    result on a branch. CI can run it on a schedule.
+  - **A per-repo skill** runs the script, resolves conflicts where NextBSD has changed upstream code,
+    checks whether the update changes an interface other repos depend on (such as the kernel SDK),
+    and opens a PR describing what came in. CI as-is is the gate; agents never merge.
+
+## Likely order
+
+1. **Toolchain:** everything else builds with it.
+2. **Kernel:** shed what it doesn't build, and own its paths.
+3. **Extensions and graphics:** behind E21's SDK boundary, move each kext's source into its
+   directory.
+4. **Userland set:** import into the (renamed) userland repo.
+5. **`nextbsd/freebsd-src`:** becomes import-only.
+
+## Open questions for E22's audits
+
+- The userland repo's name and shape: one repo, or Apple-style per-project repos.
+- Toolchain: a full `llvm-project` fork, or pinned upstream plus patches. Whether userland's builds
+  move onto the same toolchain image.
+- How the vendor import is done (`git subtree`, vendor branches, or a scripted copy plus provenance
+  file), and how history is kept.
+- How security fixes are tracked across repos once they no longer share one tree.
+- Prior art: how Apple and PureDarwin split their sources and track upstreams.
