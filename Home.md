@@ -24,6 +24,9 @@ wiki holds the cross-cutting design that spans components.
 - [E4 Darwin kernel events (`PF_SYSTEM`) — completion plan](E4-Darwin-Kernel-Events-Plan): epic
   [nextbsd#437](https://github.com/nextbsd/nextbsd/issues/437). Kernel phases K0–K4 and the userland
   rework that moves configd, ipconfigd, mDNSResponder and launchd to Darwin's kernel-event path.
+- [E3 Logging, notify & dispatch runtime — grooming assessment](E3-Logging-Notify-Dispatch-Assessment): epic
+  [nextbsd#436](https://github.com/nextbsd/nextbsd/issues/436). Which of the 10 open tickets still apply after E1/E2,
+  the #541 → #540 silent-boot path, and what to defer or close as won't-do.
 
 ## Related
 
