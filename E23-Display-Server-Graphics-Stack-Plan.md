@@ -53,7 +53,8 @@ nextbsd-mesa        Mesa only (+ libglvnd): GLX/EGL/GBM, DRI and Gallium drivers
 nextbsd-xlibre      the XLibre server, input/video drivers, input stack, xkb, tools
 ```
 
-- **nextbsd-toolchain** is today's `nextbsd-kernel-toolchain`, renamed in
+- **nextbsd-toolchain** is the former `nextbsd-kernel-toolchain` (renamed 2026-10-24; its image is still
+  `ghcr.io/nextbsd/nextbsd-kernel-toolchain` until the staged move), planned in
   [E22](https://github.com/nextbsd/nextbsd-userland/wiki/E22-Source-Split-Direction). It builds the compiler
   from pinned source here rather than installing an unpinned `clang-19` from apt.llvm.org.
 - **nextbsd-xlibs** sits under both Mesa (GLX needs the X client libraries) and the server. That avoids a
@@ -156,10 +157,10 @@ transferred.
 
 | Step | What | Ticket |
 |---|---|---|
-| 1 | clang/lld from upstream 19.1.7 (CMake) | [nextbsd-kernel-toolchain#10](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/10) |
-| 1 | Host build tools for Intel (`mesa_clc`) | [nextbsd-kernel-toolchain#11](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/11) |
-| 2 | Tiny static LLVM for llvmpipe | [nextbsd-kernel-toolchain#12](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/12) |
-| 3 | meson/cmake/autotools in the image | [nextbsd-kernel-toolchain#13](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/13) |
+| 1 | clang/lld from upstream 19.1.7 (CMake) | [nextbsd-toolchain#10](https://github.com/nextbsd/nextbsd-toolchain/issues/10) |
+| 1 | Host build tools for Intel (`mesa_clc`) | [nextbsd-toolchain#11](https://github.com/nextbsd/nextbsd-toolchain/issues/11) |
+| 2 | Tiny static LLVM for llvmpipe | [nextbsd-toolchain#12](https://github.com/nextbsd/nextbsd-toolchain/issues/12) |
+| 3 | meson/cmake/autotools in the image | [nextbsd-toolchain#13](https://github.com/nextbsd/nextbsd-toolchain/issues/13) |
 | 4 | nextbsd-xlibs scaffold | [nextbsd#562](https://github.com/nextbsd/nextbsd/issues/562) |
 | 5 | libdrm 2.4.134 + render-node fix | [nextbsd#563](https://github.com/nextbsd/nextbsd/issues/563) |
 | 6 | X client libraries | [nextbsd#564](https://github.com/nextbsd/nextbsd/issues/564) |
@@ -179,7 +180,7 @@ transferred.
 
 ## Phases
 
-### P0 — toolchain (nextbsd-kernel-toolchain, later nextbsd-toolchain)
+### P0 — toolchain (nextbsd-toolchain)
 1. Build upstream `llvmorg-19.1.7` with CMake in the toolchain image: clang and lld as the cross compiler
    (replacing apt's unpinned `clang-19`), plus the host build tools Mesa needs (clang for `mesa_clc`;
    SPIRV-LLVM-Translator 19.1.x and SPIRV-Tools at matching pins).

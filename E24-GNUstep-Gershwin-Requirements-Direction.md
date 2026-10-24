@@ -74,7 +74,7 @@ In build order (all built by hand):
 |---|---|---|---|
 | **nextbsd-userland** | Darwin layer, plus Apple's **libxml2, libxslt, libffi, curl** (D4), ICU 76.1 with the Q2 fixes, and `launch_activate_socket()` for CUPS | `NextBSD-userland` | Exists; additions |
 | **nextbsd-contrib** | **squashfs-tools-ng + squashfuse** (AppImage integration; with libfuse3, zstd, lz4), nano or pico | `NextBSD-contrib` | Exists; additions |
-| **nextbsd-toolchain** (today nextbsd-kernel-toolchain) | Also publishes the on-machine toolchain: clang/lld 19.1.7 running *on NextBSD*, LLVM binutils, gmake, pkgconf, **Apple's Git 2.50.1 (client only)**; cmake and autotools as extras. Default on Gershwin images only (D11) | `NextBSD-toolchain` | New package (not yet in nextbsd-kernel-toolchain#10) |
+| **nextbsd-toolchain** (renamed from nextbsd-kernel-toolchain) | Also publishes the on-machine toolchain: clang/lld 19.1.7 running *on NextBSD*, LLVM binutils, gmake, pkgconf, **Apple's Git 2.50.1 (client only)**; cmake and autotools as extras. Default on Gershwin images only (D11) | `NextBSD-toolchain` | New package (not yet in nextbsd-kernel-toolchain#10) |
 | **nextbsd-xlibs** (E23) | Plus from E24: `xcb-util*`, `libXcomposite`, `libXft`, **`libXcursor`**, **pixman** (moved from xlibre), **expat**, freetype (no libpng), fontconfig | `NextBSD-xlibs` | E23 [#564](https://github.com/nextbsd/nextbsd/issues/564) |
 | **nextbsd-mesa** (E23) | Plus **libGLU** (mesa/glu 9.0.3): two Gershwin apps and libs-quartzcore use it | `NextBSD-mesa` | E23 [#565](https://github.com/nextbsd/nextbsd/issues/565) |
 | **nextbsd-xlibre** (E23) | Plus the `xrandr` tool | `NextBSD-xlibre` | E23 [#570](https://github.com/nextbsd/nextbsd/issues/570) |
@@ -219,7 +219,7 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
 6. **`NextBSD-toolchain`:** a clang/lld 19.1.7 that runs on NextBSD, plus LLVM binutils, gmake, pkgconf and
    **Apple's Git 2.50.1, client only** (D9: our own build in place of Apple's Xcode Makefile; no server parts),
    with cmake and autotools as extras. Published by the toolchain repo; default on Gershwin images only (D11).
-   Extends nextbsd-kernel-toolchain#10.
+   Extends nextbsd-toolchain#10.
 
 **P1, E23 additions** (comments on the E23 tickets)
 7. nextbsd-xlibs (#564): libXcursor, expat, pixman moved from xlibre (#566), freetype without libpng.
