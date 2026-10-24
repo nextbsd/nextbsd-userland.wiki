@@ -62,6 +62,15 @@ wiki holds the cross-cutting design that spans components.
   [Darwin & base candidates](E24-Audit-3-Darwin-And-Base-Candidates) ·
   [Gershwin libraries & final step](E24-Audit-4-Gershwin-Libraries-And-Final-Step).
 
+- [E25 Display server support — plan](E25-Display-Server-Support-Plan): epic
+  [nextbsd#583](https://github.com/nextbsd/nextbsd/issues/583); tickets filed. A new repo,
+  nextbsd-displayserver-support, holds what XLibre and the planned GNUstep WindowServer share (libdrm, pixman,
+  expat, freetype, fontconfig, libxkbcommon, xkeyboard-config, the libinput stack), installed to `/usr`.
+  XLibre stays as the X compatibility server; no Wayland. Built on three audits:
+  [inventory & move](E25-Audit-1-Inventory-And-Move) ·
+  [X-optional builds](E25-Audit-2-X-Optional-Builds) ·
+  [prior art](E25-Audit-3-Prior-Art).
+
 ## Related
 
 - The `/dev/ptmx` (new-pty inside the chroot) fix is designed in the
