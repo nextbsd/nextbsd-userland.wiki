@@ -19,6 +19,31 @@ new row 44.
 - Darwin components come from Apple's sources where Apple ships them;
 - builds run by hand, in order, after E23's repos.
 
+## Decided
+
+| # | Decision |
+|---|---|
+| D1 | **pkgconf, never freedesktop's `pkg-config`.** See the comparison below. Wherever a build asks for `pkg-config`, it gets pkgconf through a `pkg-config` link. It ships only if GNUstep is built on the machine (Q1); otherwise it's a build tool in the CI container (nextbsd-kernel-toolchain#13) |
+| D2 | **No D-Bus, no Avahi.** GNUstep Distributed Objects, Mach/XPC, launchd and notifyd replace D-Bus; mDNSResponder replaces Avahi. See "Not wanted" below |
+| D3 | **No ImageMagick**, matching gershwin-developer#79 |
+
+**pkgconf vs pkg-config.** They do the same job: both read the same `.pc` files and take the same command-line
+flags.
+
+| | freedesktop `pkg-config` (the original) | **pkgconf** (chosen) |
+|---|---|---|
+| License | GPL-2.0-or-later | **ISC-style (permissive)** |
+| Dependencies | Needs GLib (bundles a copy to get around the chicken-and-egg problem) | Plain C, no GLib |
+| Maintenance | Effectively dormant; last release 0.29.2 (2017, to our knowledge) | Active (3.0.x in 2026) |
+| Extras | Command-line tool only | Also a library, `libpkgconf`, with faster, stricter dependency resolution |
+| Used by | Few now | FreeBSD ports, **OpenBSD base**, Fedora, Arch, Alpine, Debian |
+
+**OpenBSD's history backs this up.** OpenBSD had its own ISC-licensed Perl `pkg-config` (Chris Kuethe, Jasper
+Lievisse Adriaanse) and removed it on 2025-11-10 ("remove the old pkg-config. It's not coming back."). It now
+ships pkgconf in base (3.0.10 as of 2026-10-19). The Perl version also needs Perl in base. OpenBSD has that
+(Perl 5.42.3 under `src/gnu/`, GPL or Artistic, because its `pkg_add` tools are Perl); NextBSD doesn't and
+won't.
+
 ## End state: no FreeBSD repo file
 
 When this epic is done, **the Gershwin NextBSD target no longer ships or uses FreeBSD's pkg repo file**
