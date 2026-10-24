@@ -124,15 +124,42 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 6. **Size.** Trim ffmpeg and freerdp to what the desktop uses.
 7. **Install prefix** for the support libraries: E23 uses `/usr/X11` for the X stack.
 
+## Target `nextbsd.txt`: NextBSD packages only
+
+Once the repos above publish, Gershwin's `Library/OSSupport/nextbsd.txt` shrinks from 44 FreeBSD packages to
+**5 NextBSD packages, or 6 if GNUstep is built on the machine (Q1)**:
+
+```
+# Gershwin on NextBSD: NextBSD packages only (from the NextBSD repo; no FreeBSD repo)
+NextBSD-xlibs             # libdrm + X client libraries (libxcb, xcb-util*, libXt, libXrandr, libXcomposite, libXft, freetype, fontconfig)
+NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpipe
+NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
+NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
+NextBSD-gershwin-support  # dbus, flite, libvncserver, freerdp, ffmpeg
+NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
+```
+
+**Not listed, because they come with the base system** (`NextBSD-everything`):
+- `NextBSD-userland`: ICU (`swift-foundation-icu`), Apple's CUPS;
+- `NextBSD-freebsd-compat`: OpenSSL;
+- `NextBSD-contrib`: curl, wget.
+
+**Depends on other decisions:**
+- **D13 (E23):** if the X packages (`NextBSD-xlibs`, `NextBSD-mesa`, `NextBSD-xlibre`) end up in
+  `NextBSD-everything`, those three drop off this list, leaving 2 or 3.
+- **E15:** the squashfs tools (rows 34–35) are added here under whatever package E15 settles on, unless that
+  package is in base.
+
 ## Final step: drop FreeBSD's pkg repo file from the Gershwin NextBSD target
 
 The last step of E24, once every row above is provided by a NextBSD package:
 
-1. **gershwin-developer:** the NextBSD bootstrap (`Library/OSSupport/nextbsd.txt` and bootstrap.sh) installs only
-   from the NextBSD repo. Requirements already in base are removed from the list, and the rest map to the
-   NextBSD packages in the table above.
-2. **gershwin-desktop:** the `targets/nextbsd` image build and `pkglist.txt` stop writing or using
-   `FreeBSD.conf`, and no package comes from `pkg.FreeBSD.org`.
+1. **gershwin-developer:** `Library/OSSupport/nextbsd.txt` is replaced by the
+   [target list above](#target-nextbsdtxt-nextbsd-packages-only), the five or six `NextBSD-*` packages, and
+   bootstrap.sh installs them only from the NextBSD repo.
+2. **gershwin-desktop:** `targets/nextbsd/pkglist.txt` switches its X and Mesa lines (`xlibre-minimal`, the input
+   and video drivers, `mesa-dri`, `xdotool`, `xset`, `setxkbmap`, `xinput`) to the same `NextBSD-*` packages.
+   Its image build stops writing or using `FreeBSD.conf`, and no package comes from `pkg.FreeBSD.org`.
 3. **Check:** a Gershwin-on-NextBSD image has only `NextBSD.conf` in `/usr/local/etc/pkg/repos/`, and
    `pkg info` shows no package from the FreeBSD repo. This is the same rule as the NextBSD base image
    ([nextbsd#545](https://github.com/nextbsd/nextbsd/issues/545)).
