@@ -127,7 +127,7 @@ Other principles:
 |---|---|---|
 | D1 | Where the FreeBSD module kexts are built | **nextbsd-kernel-extensions** (maintainer's direction). It builds against a kernel SDK the kernel publishes (P2), and later holds the module source itself (E22). Audit 2 recommended building inside nextbsd-kernel, but that runs against the end state |
 | D2 | Graphics repo | **Decided: rename** today's `nextbsd-kernel-extensions` (code, issues and releases unchanged) to **`nextbsd-kernel-extensions-graphics`**, and its package to `NextBSD-kernel-extensions-graphics`. Then a **brand-new** `nextbsd-kernel-extensions` repo and `NextBSD-kernel-extensions` package for the FreeBSD kexts (P1) |
-| D3 | NVIDIA | **Decided: its own repo, `nextbsd-kernel-extensions-nvidia`,** and package `NextBSD-kernel-extensions-nvidia`. It is the only proprietary code, ships several driver branches side by side ([nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383)), and follows NVIDIA's release schedule. Created in P1, so the NVIDIA build moves once, straight out of today's repo |
+| D3 | NVIDIA | **Decided: its own repo, `nextbsd-kernel-extensions-nvidia`,** and package `NextBSD-kernel-extensions-nvidia`. It is the only proprietary code, ships several driver branches side by side ([nextbsd#383](https://github.com/nextbsd/nextbsd/issues/383)), and follows NVIDIA's release schedule. **Split out first, before P0** (N1–N4), building against the published graphics kexts |
 | D4 | Packages | One package per repo: `NextBSD-kernel-extensions` (all FreeBSD kexts and their firmware), `NextBSD-kernel-extensions-graphics`, and `NextBSD-kernel-extensions-nvidia`. Firmware is about 506 MB of the amd64 total against about 125 MB of kext code; splitting it out is deferred until size matters |
 | D5 | Keep-in-kernel set | Audit 1 §2a. Add **em** back (retire `IntelEthernet.kext`). Compile the **net80211 core and all its plug-ins into both arches**, since they never autoload |
 | D6 | The "compile it in" tickets | [kernel#228](https://github.com/nextbsd/nextbsd-kernel/issues/228) (UDF/iconv): kexts once the filesystem loader works, compiled in until then. [#230](https://github.com/nextbsd/nextbsd-kernel/issues/230) (ZFS): compile in only if ZFS root is supported. [#231](https://github.com/nextbsd/nextbsd-kernel/issues/231): netgraph core and the Bluetooth protocol stack compiled in; ng_ubt and ubtbcmfw become USB-matched kexts. [#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): needed regardless |
@@ -138,13 +138,38 @@ Other principles:
 
 ## Phases and order
 
-Each item is one PR, gated by CI as-is. Phases P0 and P1 can start now; they don't depend on each other.
+Each item is one PR, gated by CI as-is. The NVIDIA split (N1–N4) comes first. After it, P0 and P1 can
+proceed; they don't depend on each other.
+
+### First — split NVIDIA out (before anything else)
+NVIDIA moves out of today's `nextbsd-kernel-extensions` (still under that name) into its own repo first.
+It reuses no name, so it needs no gate, and every later step then has one less thing to carry.
+
+N1. **Create `nextbsd-kernel-extensions-nvidia`** (D3), and move the NVIDIA build into it: the
+    `nvidia build` job and its tools (`nvidia-activate.sh`, `nvidia-mkbundle.sh`, `nvidia-portpatch.sh`,
+    `gen-nvidia-personalities.sh`). Transfer the NVIDIA issues.
+N2. **Get `drm.ko` from the published graphics kexts, not by rebuilding drm-kmod.** `nvidia-drm` is
+    built against drm-kmod's 6.12 source, and its configure step reads symbols from the built `drm.ko`
+    (`CONFTEST_BSD_KMODPATHS`). Today the job takes `drm.ko` from the drm-kmod job (`needs: drm-kmod`).
+    In the new repo:
+    - when today's repo publishes its graphics kexts, it dispatches to the NVIDIA repo;
+    - the NVIDIA build downloads that release and takes `drm.ko` (and its siblings) out of
+      `IOGraphics.kext`, which wraps the unmodified `.ko`;
+    - it checks the kernel build ID matches (P0), then builds.
+
+    The chain becomes kernel → graphics → NVIDIA. At runtime the NVIDIA kext also depends on
+    `IOGraphics.kext` through `OSBundleLibraries`.
+N3. **Package `NextBSD-kernel-extensions-nvidia`,** a dependency of `NextBSD-everything` as the NVIDIA
+    kexts are today. Remove the NVIDIA kexts from today's package in the same change.
+N4. **Point the consumers at the new repo,** failing loudly: nextbsd-pkg, nextbsd `build.sh`, the PR
+    lanes. Then delete the NVIDIA job and tools from today's repo.
 
 ### P0 — lockstep fixes before the split (fixes #46 and pkg#12 at the root)
 Bug fixes only: no repo is renamed and no code is removed.
 
 1. **Kernel:** dispatch `kernel-updated` on **every** main publish, with `{sha, run_id, fbsd_sha}`.
-   Limit `push` to main and add `concurrency`, so PRs no longer build twice.
+   Limit `push` to main and add `concurrency`, so PRs no longer build twice. (NVIDIA is triggered by
+   the graphics publish instead, N2.)
 2. **Kernel:** extract the source preparation (patches, `src-overlay/`, config) into
    `ci/prepare-src.sh`. The kext repo runs it at the dispatched `sha`.
 3. **Kernel and kext repo:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
@@ -176,15 +201,6 @@ and all 19 consumers swallow errors.
    IntelEthernet steps. Those have moved or are retired (P3); none of the graphics code changes.
 10. **Create the new `NextBSD-kernel-extensions` package** for the FreeBSD kexts, also a dependency
     of `NextBSD-everything`.
-11. **Create `nextbsd-kernel-extensions-nvidia`** (D3). This can happen any time after step 5; it doesn't
-    reuse a name, so it needs no gate.
-    - Move the NVIDIA build out of the graphics repo: the `nvidia build` job and its tools
-      (`nvidia-activate.sh`, `nvidia-mkbundle.sh`, `nvidia-portpatch.sh`, `gen-nvidia-personalities.sh`).
-    - Transfer the NVIDIA issues to the new repo.
-    - The new repo receives the kernel's `kernel-updated` dispatch and carries the same build-ID check (P0).
-    - Package it as `NextBSD-kernel-extensions-nvidia`, a dependency of `NextBSD-everything` as the NVIDIA
-      kexts are today.
-    - Point its consumers (nextbsd-pkg, nextbsd `build.sh`, the PR lanes) at it, failing loudly.
 
 Side effects to accept:
 - Links in existing issue and PR text (about 124 issues and PRs), such as
