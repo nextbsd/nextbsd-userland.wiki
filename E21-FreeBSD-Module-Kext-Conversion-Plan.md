@@ -140,18 +140,21 @@ Other principles:
 
 Each item is one PR, gated by CI as-is. Phases P0 and P1 can start now; they don't depend on each other.
 
-### P0 — lockstep fixes on today's layout (fixes #46 and pkg#12 at the root)
+### P0 — lockstep fixes before the split (fixes #46 and pkg#12 at the root)
+Bug fixes only: no repo is renamed and no code is removed.
+
 1. **Kernel:** dispatch `kernel-updated` on **every** main publish, with `{sha, run_id, fbsd_sha}`.
    Limit `push` to main and add `concurrency`, so PRs no longer build twice.
 2. **Kernel:** extract the source preparation (patches, `src-overlay/`, config) into
    `ci/prepare-src.sh`. The kext repo runs it at the dispatched `sha`.
-3. **Both repos:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
+3. **Kernel and kext repo:** stamp a `KERNEL-BUILD-ID` into the kernel and every kext tarball.
    nextbsd-pkg (#12) and the image lanes (nextbsd `build.sh`, the userland and kernel PR lanes)
-   refuse a mismatch instead of fetching best-effort.
-4. **Kext repo:**
-   - stop publishing `.o`, `.debug` and `nextbsd-modules-*`;
-   - remove the legacy `graphics-kexts.tar.gz` and its three consumers;
-   - drop modules that are compiled in or dropped, using `MODULES_OVERRIDE`.
+   refuse a mismatch instead of fetching best-effort. The check carries over unchanged to the
+   renamed graphics repo and the new FreeBSD kexts repo.
+4. **Delete the stale `graphics-kexts.tar.gz` release asset** (dated Aug 18) and stop the three places
+   that still download it. It is an old copy of the graphics kexts that sorts last and overwrites the
+   current ones in two boot lanes. Only the stale release file goes; the graphics code and its current
+   release assets stay.
 
 ### P1 — repo split by license (rename, then a new repo)
 The order matters. GitHub redirects a renamed repo's old name only until a new repo takes that name,
@@ -166,8 +169,12 @@ and all 19 consumers swallow errors.
    those fetches **fail loudly** instead of `|| true`.
 8. **Gate:** an org-wide code search shows no working reference to `nextbsd-kernel-extensions` left.
 9. **Create the new `nextbsd-kernel-extensions` repo,** with the workflow that builds the FreeBSD kexts
-   from `freebsd-src`. Move the `modules` job and IntelWiFi into it, and remove them (and the
-   IntelEthernet steps) from the graphics repo. NVIDIA becomes its own workflow in the graphics repo (D3).
+   from `freebsd-src`. The `modules` job and IntelWiFi move into it, built clean from the start:
+   - it publishes only kexts, with no `.o`, `.debug` or `nextbsd-modules-*` uploads;
+   - it skips modules compiled into the kernel and modules marked to drop (`MODULES_OVERRIDE`).
+   Once it publishes, the graphics repo deletes its own `modules` job and the IntelWiFi and
+   IntelEthernet steps. Those have moved or are retired (P3); none of the graphics code changes.
+   NVIDIA becomes its own workflow in the graphics repo (D3).
 10. **Create the new `NextBSD-kernel-extensions` package** for the FreeBSD kexts, also a dependency
     of `NextBSD-everything`.
 
