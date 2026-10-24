@@ -53,7 +53,7 @@ wiki holds the cross-cutting design that spans components.
   [prior art & layout](E23-Audit-4-Prior-Art-Layout).
 
 - [E24 GNUstep & Gershwin requirements — plan](E24-GNUstep-Gershwin-Requirements-Direction): epic
-  [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); **plan for review, tickets not filed yet.** Where every
+  [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); tickets filed. Where every
   `nextbsd.txt` requirement lands (Apple sources in nextbsd-userland, nextbsd-contrib, the E23 repos, new
   nextbsd-gnustep-support / nextbsd-printing-support / gershwin-nextbsd-support), with the
   NextBSD package for each, and the final step that drops FreeBSD's repo file. Built on four audits:

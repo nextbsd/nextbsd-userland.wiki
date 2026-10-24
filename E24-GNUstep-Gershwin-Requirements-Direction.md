@@ -1,7 +1,6 @@
 # E24: GNUstep & Gershwin requirements — plan
 
-Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). **Status: plan for review, built on four audits;
-tickets not filed yet.**
+Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). **Status: tickets filed** (see "Tickets").
 
 **Starting point:** gershwin-developer
 [`Library/OSSupport/nextbsd.txt`](https://github.com/gershwin-desktop/gershwin-developer/blob/main/Library/OSSupport/nextbsd.txt).
@@ -203,6 +202,29 @@ NextBSD-gershwin-support  # wget, xdotool, lcms2
 - `NextBSD-contrib`: squashfs tools, sudo, zsh, pico.
 
 If E23's D13 puts the X packages into `NextBSD-everything`, the first three drop off this list.
+
+## Tickets
+
+Epic [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574) (2026-10-24). Tickets for the three new repos sit in nextbsd/nextbsd until the repos exist. Blockers are set as GitHub "blocked by" links; tickets 1–5 in nextbsd-userland and 6 in nextbsd-contrib have none.
+
+| Step | What | Ticket |
+|---|---|---|
+| 1 | ICU usable by GNUstep | [nextbsd-userland#441](https://github.com/nextbsd/nextbsd-userland/issues/441) |
+| 2 | Apple libxml2 + libxslt (+ CVE check) | [nextbsd-userland#442](https://github.com/nextbsd/nextbsd-userland/issues/442) |
+| 2 | Apple libffi (+ CVE check) | [nextbsd-userland#443](https://github.com/nextbsd/nextbsd-userland/issues/443) |
+| 2 | Apple curl, base OpenSSL (+ CVE check) | [nextbsd-userland#444](https://github.com/nextbsd/nextbsd-userland/issues/444) |
+| 4 | liblaunch `launch_activate_socket()` | [nextbsd-userland#445](https://github.com/nextbsd/nextbsd-userland/issues/445) |
+| 5 | squashfs tools (+ libfuse3, zstd, lz4) | [nextbsd-contrib#9](https://github.com/nextbsd/nextbsd-contrib/issues/9) |
+| 6 | `NextBSD-toolchain` (clang 19.1.7, gmake, pkgconf, Apple Git) | [nextbsd-toolchain#16](https://github.com/nextbsd/nextbsd-toolchain/issues/16) |
+| 7–8 | E23 additions | comments on [#564](https://github.com/nextbsd/nextbsd/issues/564), [#566](https://github.com/nextbsd/nextbsd/issues/566), [#565](https://github.com/nextbsd/nextbsd/issues/565) |
+| 9 | gnustep-support scaffold + core libraries | [nextbsd#575](https://github.com/nextbsd/nextbsd/issues/575) |
+| 9 | cairo | [nextbsd#576](https://github.com/nextbsd/nextbsd/issues/576) |
+| 9 | flite + FFmpeg | [nextbsd#577](https://github.com/nextbsd/nextbsd/issues/577) |
+| 10 | Apple CUPS | [nextbsd#578](https://github.com/nextbsd/nextbsd/issues/578) |
+| 11 | gershwin-nextbsd-support: wget, lcms2 | [nextbsd#579](https://github.com/nextbsd/nextbsd/issues/579) |
+| 11 | xdotool | [nextbsd#580](https://github.com/nextbsd/nextbsd/issues/580) |
+| 13 | Packages | [nextbsd-pkg#27](https://github.com/nextbsd/nextbsd-pkg/issues/27) |
+| 14 | Final step (Gershwin repos) | [nextbsd#581](https://github.com/nextbsd/nextbsd/issues/581) |
 
 ## Phases
 
