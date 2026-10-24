@@ -1,7 +1,6 @@
 # E23: Display server & graphics stack — plan
 
-**Status: draft for review. No epic or tickets yet.** Once the maintainer agrees, the epic (provisionally E23)
-and tickets are filed from this page.
+Epic: [nextbsd/nextbsd#561](https://github.com/nextbsd/nextbsd/issues/561). Tickets are listed under "Tickets" below.
 
 Scoped 2026-10-24 against FreeBSD `releng/15.1` (LLVM `llvmorg-19.1.7`, `cd708029e0b2`), Mesa 26.2.5,
 libdrm 2.4.134, libglvnd 1.7.0 and XLibre `xlibre-xserver-25.2.2`.
@@ -148,6 +147,35 @@ their source trees. Details and sources: [audit 4](E23-Audit-4-Prior-Art-Layout)
 | D13 | Packaging | One package per repo: `NextBSD-xlibs`, `NextBSD-mesa`, `NextBSD-xlibre`. **Open:** whether `NextBSD-everything` includes them. Including X brings back the image-size and live-ISO memory concerns that removed it before |
 | D14 | pkg must see base as providing the stack | Otherwise any X program from a user-added FreeBSD repo installs a second stack (`libX11`, `mesa-libs`, `llvm19`) into `/usr/local`. Needs a design in nextbsd-pkg (e.g. `NextBSD-*` packages declaring `provides` for the shared libraries) |
 | D15 | NVIDIA | The NVIDIA bundle stops carrying `libgbm.so.1` and depends on `NextBSD-mesa`. The GBM backend path includes NVIDIA's backend location, NVIDIA's EGL vendor JSON goes in a GLVND search directory, and `nvidia-activate.sh` targets `/usr/X11` instead of `/usr/local`. This unblocks [nextbsd#547](https://github.com/nextbsd/nextbsd/issues/547) |
+
+## Tickets
+
+Epic: [nextbsd/nextbsd#561](https://github.com/nextbsd/nextbsd/issues/561) (20 sub-issues, 2026-10-24). Tickets for nextbsd-xlibs,
+nextbsd-mesa and nextbsd-xlibre are filed in nextbsd/nextbsd until the maintainer creates those repos, then
+transferred.
+
+| Step | What | Ticket |
+|---|---|---|
+| 1 | clang/lld from upstream 19.1.7 (CMake) | [nextbsd-kernel-toolchain#10](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/10) |
+| 1 | Host build tools for Intel (`mesa_clc`) | [nextbsd-kernel-toolchain#11](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/11) |
+| 2 | Tiny static LLVM for llvmpipe | [nextbsd-kernel-toolchain#12](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/12) |
+| 3 | meson/cmake/autotools in the image | [nextbsd-kernel-toolchain#13](https://github.com/nextbsd/nextbsd-kernel-toolchain/issues/13) |
+| 4 | nextbsd-xlibs scaffold | [nextbsd#562](https://github.com/nextbsd/nextbsd/issues/562) |
+| 5 | libdrm 2.4.134 + render-node fix | [nextbsd#563](https://github.com/nextbsd/nextbsd/issues/563) |
+| 6 | X client libraries | [nextbsd#564](https://github.com/nextbsd/nextbsd/issues/564) |
+| 7–8 | nextbsd-mesa: libglvnd + Mesa 26.2.5 | [nextbsd#565](https://github.com/nextbsd/nextbsd/issues/565) |
+| 9 | nextbsd-xlibre scaffold, server-support libs, xkb | [nextbsd#566](https://github.com/nextbsd/nextbsd/issues/566) |
+| 10 | Input stack + evdev policy | [nextbsd#567](https://github.com/nextbsd/nextbsd/issues/567) (related: [nextbsd#482](https://github.com/nextbsd/nextbsd/issues/482)) |
+| 11 | XLibre server 25.2.2 | [nextbsd#568](https://github.com/nextbsd/nextbsd/issues/568) |
+| 12 | Input and video drivers | [nextbsd#569](https://github.com/nextbsd/nextbsd/issues/569) |
+| 13 | Tools | [nextbsd#570](https://github.com/nextbsd/nextbsd/issues/570) |
+| 14 | NextBSD-xlibs/-mesa/-xlibre packages | [nextbsd-pkg#25](https://github.com/nextbsd/nextbsd-pkg/issues/25) |
+| 14 (D14) | Base provides the X stack to pkg | [nextbsd-pkg#26](https://github.com/nextbsd/nextbsd-pkg/issues/26) |
+| 15 | `/usr/X11` ldconfig hints and paths | [nextbsd-overlays#22](https://github.com/nextbsd/nextbsd-overlays/issues/22) |
+| 16 | NextBSD-everything decision | [nextbsd#571](https://github.com/nextbsd/nextbsd/issues/571) |
+| 17 | NVIDIA drops its bundled `libgbm` | [nextbsd-kernel-extensions-nvidia#2](https://github.com/nextbsd/nextbsd-kernel-extensions-nvidia/issues/2) |
+| 18 | Retire nextbsd-ports | [nextbsd#572](https://github.com/nextbsd/nextbsd/issues/572) |
+| Later | Vulkan, lavapipe, zink | [nextbsd#573](https://github.com/nextbsd/nextbsd/issues/573) |
 
 ## Phases
 

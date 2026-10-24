@@ -43,8 +43,8 @@ wiki holds the cross-cutting design that spans components.
   a FreeBSD base repo), each owning its upstream paths and syncing straight from upstream FreeBSD, with a
   sync script and skill per repo. The `nextbsd/freebsd-src` fork goes away. E21 builds toward it.
 
-- [E23 Display server & graphics stack — plan](E23-Display-Server-Graphics-Stack-Plan): **draft for review, epic not created
-  yet.** A minimal X11 stack (libdrm, X client libraries, Mesa with llvmpipe, the XLibre server and drivers)
+- [E23 Display server & graphics stack — plan](E23-Display-Server-Graphics-Stack-Plan): epic
+  [nextbsd#561](https://github.com/nextbsd/nextbsd/issues/561). A minimal X11 stack (libdrm, X client libraries, Mesa with llvmpipe, the XLibre server and drivers)
   built from pinned upstream source into `/usr/X11`, with no FreeBSD packages or ports, in four repos
   (nextbsd-toolchain → nextbsd-xlibs → nextbsd-mesa → nextbsd-xlibre). Built on four audits:
   [Mesa drivers & LLVM](E23-Audit-1-Mesa-Drivers-LLVM) ·
