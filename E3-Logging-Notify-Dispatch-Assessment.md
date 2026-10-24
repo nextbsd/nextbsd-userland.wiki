@@ -35,11 +35,11 @@ Before you mark anything won't-do, note:
 | [userland#145](https://github.com/nextbsd/nextbsd-userland/issues/145) libnv out of libxpc | libIOKit | Yes; a real wire-format bug | **DO, re-scoped** (relink only, no split) | Light (hide libxpc's `nvlist_*`) |
 | [userland#188](https://github.com/nextbsd/nextbsd-userland/issues/188) libnotify os_alloc_once | libnotify | Yes, still broken | **DEFER until after #540/#541**, then DO carefully | **Yes, the riskiest ticket in E3** |
 | [nextbsd#379](https://github.com/nextbsd/nextbsd/issues/379) symbol-version base dispatch | libdispatch | Not yet (no process co-loads both) | **DEFER**: make it a prerequisite of wiring pam_launchd | Linker only |
-| [userland#312](https://github.com/nextbsd/nextbsd-userland/issues/312) arm64 MACH_RCV_TIMED_OUT | libdispatch | Not seen since 2026-09-25 | **DEFER / watch**; close if it stays quiet | No, and it shouldn't |
+| [userland#312](https://github.com/nextbsd/nextbsd-userland/issues/312) arm64 MACH_RCV_TIMED_OUT | libdispatch | Not seen since 2026-09-25 | **WON'T DO** (not reproducible; closed 2026-10-22) | No, and it shouldn't |
 | [userland#141](https://github.com/nextbsd/nextbsd-userland/issues/141) CF run loop | CoreFoundation | Yes, but nothing shipping uses it | **DEFER** until a run-loop consumer (GNUstep) lands | No |
 | [userland#149](https://github.com/nextbsd/nextbsd-userland/issues/149) IOKitNotify revert to pthread loop | libIOKit | Its premise is obsolete | **WON'T DO** | Would *undo* working Darwin-pattern code |
 
-So only **#149** is a clear won't-do. **#188, #312, #379 and #141** are safe to park: none of them blocks
+**#149** and **#312** are closed as won't-do. **#188, #379 and #141** are safe to park: none of them blocks
 silent boot. **#188** is a real bug that keeps leaking memory, so mark it deferred rather than won't-do.
 
 ## Critical path: #541 → #540
@@ -124,7 +124,7 @@ This is strong circumstantial evidence, not a minimal repro.
 | klog_in | `syslogd.c:90` `activate_klog_in = 0`; `klog_in.c:113-116` is Apple's READ source on `/dev/klog` | **High.** With the kernel console muted (nextbsd-kernel#291) and #540 heading for silent boot, nothing persistently records kernel messages. Apple routes `Sender kernel` to system.log. | **DO.** It runs before bsd_in, so a hang would stop `/var/run/log` from being created; the existing SYSLOGD-PROC-OK and login gates catch that. Land it by itself, not in the same PR as #541. |
 | udp_in | `syslogd.c:104` `= 0` | ~None. Its NetworkListener is commented out in the plist, as on Apple, so init returns early (`udp_in.c:136-141`) | **DO** as a parity one-liner alongside klog_in |
 | ASL vnode delete-monitor | Only `_text_file_open` skips it (`asl_action.c:914-925`) | Low | **DO** (identical to code that already runs) |
-| SIGHUP reload | `syslogd.c:737` `SIG_IGN`; the source is replaced by a comment (`:873-879`) | Low. Nothing sends syslogd SIGHUP; restarting through launchctl works | **DEFER.** The reset path has never run on NextBSD |
+| SIGHUP reload | `syslogd.c:737` `SIG_IGN`; the source is replaced by a comment (`:873-879`) | Low. Nothing sends syslogd SIGHUP; restarting through launchctl works | **DEFER**, split to [userland#378](https://github.com/nextbsd/nextbsd-userland/issues/378). The reset path has never run on NextBSD |
 
 Suggested follow-up, not part of this ticket: `bsd_in.c:42` still uses the poll-thread workaround from before #373.
 Apple's READ source could come back later.
@@ -219,8 +219,8 @@ with no API change, so the risk is low. It is the nearest ELF equivalent of Darw
   `EV_CLEAR`; `event/event_kevent.c:3339-3353`), and Apple's handlers tolerate an empty receive. The test
   treats one empty receive as a failure, and its comments still describe the retired polling backend.
 
-**DEFER / watch.** Don't go looking for a barrier in libdispatch's kevent code without a reproduction;
-that is how earlier instability started. Close it as not reproducible if it stays quiet.
+**WON'T DO: not reproducible** (closed 2026-10-22). Don't go looking for a barrier in libdispatch's kevent code without a
+reproduction; that is how earlier instability started. Reopen it with the run link if the signature comes back.
 
 ### userland#141: CoreFoundation BSD run loop
 
@@ -254,12 +254,23 @@ Also drop the #149 cross-reference from #169's body.
 
 1. **nextbsd#541:** restore `_vprocmgr_log_drain` in syslogd.
 2. **nextbsd#540 PR A:** the verbose-boot helper, then gate launchd's console echo and the bootstrap stdio behind it.
-3. **userland#169a:** klog_in + udp_in + the vnode monitor, in its own PR so a boot regression can be traced to it.
+3. **userland#169:** klog_in + udp_in + the vnode monitor, in its own PR so a boot regression can be traced to it.
 4. **nextbsd#540 PR B:** the getty/loginwindow plist.
 5. **nextbsd#160:** hostnamed notify calls as Apple wrote them.
 6. **userland#145:** relink libIOKit to base libnv and hide libxpc's nvlist symbols.
-7. **Later, one at a time:** userland#188 (libnotify), userland#169b (SIGHUP), nextbsd#379 (paired with pam_launchd).
-8. **Park:** userland#141 (until GNUstep), userland#312 (watch).
-9. **Close as won't-do:** userland#149.
+7. **Later, one at a time:** userland#188 (libnotify), userland#378 (SIGHUP), nextbsd#379 (paired with pam_launchd).
+8. **Park:** userland#141 (until GNUstep).
+9. **Closed as won't-do:** userland#149, userland#312.
 
 Steps 1–4 make up the silent-boot deliverable, and none of them touches libdispatch, libxpc or libnotify internals.
+
+## Applied 2026-10-22
+
+- **Retitled and rescoped:**
+  - nextbsd#160: Apple's notify calls as vendored
+  - userland#145: link base libnv; labelled `bug`
+  - userland#169: re-enable klog_in, udp_in and the vnode monitor
+- **Split:** SIGHUP reload is now [userland#378](https://github.com/nextbsd/nextbsd-userland/issues/378) (`status:parked`), added to the epic.
+- **`status:parked`:** userland#188, nextbsd#379, userland#141, each with a comment giving the unpark condition.
+- **Closed as not planned (`wontfix`):** userland#149, userland#312.
+- **Ordering and dependency comments:** nextbsd#541 and nextbsd#540.
