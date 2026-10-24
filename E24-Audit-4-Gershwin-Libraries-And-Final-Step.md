@@ -345,7 +345,7 @@ integration, not a requirement for running AppImages **[I]**.
   package for rows 34–35.
 - One caveat: contrib's rule 3 (links only against the compat sysroot) holds only if zstd and lz4 are vendored in
   contrib as well.
-- **Darwin pattern for E15 stage C/D:** don't let Workspace exec `squashfuse` directly. Register squashfs as a
+- *(Not adopted: the maintainer chose the AppImage model instead, a private temporary mount the user never sees, with no DiskArbitration or `/Volumes`; see D12.)* **Darwin pattern for E15 stage C/D:** don't let Workspace exec `squashfuse` directly. Register squashfs as a
   DiskArbitration filesystem bundle (`/Library/Filesystems/squashfs.fs`, the `hdiutil`/DiskImages model), so that
   `diskarbitrationd` mounts the image under `/Volumes` and Workspace asks DA. That's an E15 decision and is flagged
   here only.
