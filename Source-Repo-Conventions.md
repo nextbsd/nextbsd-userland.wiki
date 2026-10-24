@@ -26,6 +26,7 @@ For each component, in `COMPONENTS` order:
 - No `.pc` file names `/usr/local` or a build path.
 - Libraries carry their upstream soname and link what they should (cross `readelf -d` checks; target binaries can't run on the runner).
 - pkgconf searches only the sysroot.
+- Nothing staged may replace a file the base sysroot already has (added in nextbsd/nextbsd-gershwin-support#4; matters most for repos that install under `/usr`).
 
 ## Inputs and rules
 - The only inputs are `sources.lock` and the NextBSD base sysroot (nextbsd-freebsd-compat's `continuous` artifact, plus earlier repos' artifacts where the chain needs them, e.g. xlibs for mesa).
