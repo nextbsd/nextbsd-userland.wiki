@@ -1,6 +1,6 @@
 # E22: splitting `freebsd-src` into NextBSD's own repos — direction
 
-**Status: direction only.** Neither the audits nor the epic exist yet. This page records the target
+**Status: direction only.** Placeholder epic: [nextbsd/nextbsd#560](https://github.com/nextbsd/nextbsd/issues/560), no sub-issues until the audits are done. This page records the target
 so that [E21 (FreeBSD module → kext conversion)](E21-FreeBSD-Module-Kext-Conversion-Plan) builds
 toward it. E21's [constraints from E22](E21-FreeBSD-Module-Kext-Conversion-Plan#constraints-from-the-source-split-e22)
 section lists what that means in practice. E22 starts after E21's plan is settled, with the usual

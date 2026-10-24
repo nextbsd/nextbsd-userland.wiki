@@ -37,7 +37,8 @@ wiki holds the cross-cutting design that spans components.
   [loading model vs Darwin](E21-Audit-3-Loading-Model) ·
   [prior art](E21-Audit-4-Prior-Art).
 
-- [E22 Source split — direction](E22-Source-Split-Direction): **direction only, no audits or epic yet.**
+- [E22 Source split — direction](E22-Source-Split-Direction): placeholder epic
+  [nextbsd#560](https://github.com/nextbsd/nextbsd/issues/560); **direction only, audits pending.**
   Replacing `freebsd-src` with NextBSD's own repos (toolchain, kernel, kernel extensions, graphics, and
   a FreeBSD base repo), each owning its upstream paths and syncing straight from upstream FreeBSD, with a
   sync script and skill per repo. The `nextbsd/freebsd-src` fork goes away. E21 builds toward it.
