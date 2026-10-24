@@ -75,13 +75,59 @@ nextbsd-xlibre      the XLibre server, input/video drivers, input stack, xkb, to
   - xenocara is tied to OpenBSD's kernel (`wscons` input, privilege separation, `pledge`/`unveil`, its own DRM
     interfaces).
 
-  They're used as references only: OpenBSD for the trimmed-LLVM-from-the-system-compiler approach (P0) and
-  individual fixes; NetBSD as the lesson to keep upstream build systems.
+  They're used as references only. See "What we take from OpenBSD and NetBSD" below.
 - Cross-built on the Linux runners against the FreeBSD base sysroot, the way nextbsd-contrib builds. Build
   tools live only in the CI container and never ship.
 - **The only acceptance gate is existing CI passing as-is.** No new tests or markers. Agents open PRs and
   never merge, and never trigger nextbsd-pkg or the image builds.
 - Identifiers are `org.nextbsd.*`. Prose says "NextBSD".
+
+## What we take from OpenBSD and NetBSD
+
+Both build X as part of base, so they're the closest prior art. We take **ideas and individual fixes**, not
+their source trees. Details and sources: [audit 4](E23-Audit-4-Prior-Art-Layout), sections 1.3 and 1.4.
+
+### From OpenBSD (`xenocara`, X in base under `/usr/X11R6`)
+
+| Take | What OpenBSD does | Where it lands here |
+|---|---|---|
+| **Mesa's LLVM comes from the system compiler's LLVM release** | Since 2019, a `libLLVM` built from the same LLVM as base clang, bumped in lockstep (19.1.7 in 2025-06, 21.1.6 in 2026-05) | P0, D2: the tiny LLVM is built from the same pinned `llvmorg-19.1.7` as nextbsd-toolchain's clang |
+| **Trim LLVM to the native target** (AMDGPU only where needed) | Native + AMDGPU only | D3 (host target only), D8 (no AMDGPU: ACO plus a meson patch) |
+| **MCJIT for llvmpipe** | `-DGALLIVM_USE_ORCJIT=0` | D3's component list (`mcjit`, no ORC) |
+| **llvmpipe wherever LLVM exists; softpipe always** | llvmpipe built on every LLVM arch; softpipe/`swrast_kms` always | D6: `llvmpipe` + `softpipe` on both arches |
+| **Don't ship LLVM's static archives** | Not installing them "saves ~85MB in /usr" | D3: the static LLVM lives only in the build sysroot and is linked into Mesa; nothing LLVM ships on its own |
+| **One X, in base, in one prefix, with nothing else shipping a second copy** | Ports build against `/usr/X11R6`; no second libX11 or Mesa | D4 (`/usr/X11`), D14 (pkg treats base as providing the stack) |
+| **Optional sets** | `xbase`, `xserv`, `xfont`, `xshare` installed separately | D13: one package per repo, which can be left off |
+| **Thin wrappers around upstream builds** | Most components use their own autoconf via a small `Makefile.bsd-wrapper` | Each repo's `build-*.sh` calls upstream meson/autotools/CMake with NextBSD's options |
+| **Individual fixes** | Patches in its tree where they apply to us | Candidates for `patches/`, with provenance |
+
+**Not taken from OpenBSD:**
+- **Hand-written makefiles for Mesa** (`lib/mesa/mk/`, one directory per internal library). Each Mesa merge
+  costs ongoing effort; we use Mesa's meson.
+- **Renumbered sonames** (`libGL.so.19.2`). They would break the FreeBSD programs NextBSD must run; we
+  keep upstream's.
+- **No GLVND.** NVIDIA needs GLVND, so we build it (D6).
+- **OpenBSD-kernel specifics:** `wscons` input, the privilege-separated server, `pledge`/`unveil`, its DRM
+  interfaces.
+- **X.Org's server.** We use XLibre.
+
+### From NetBSD (`xsrc`, X in base under `/usr/X11R7`)
+
+| Take | What NetBSD does | Where it lands here |
+|---|---|---|
+| **Vendor imports: upstream unmodified, NextBSD changes separate** | Each component lands as "initial import of libX11-1.8.14", then a merge; trees sit unmodified in `dist/` | Ground rules: pinned tarball + SHA-256 in `sources.lock`, NextBSD changes only in `patches/`. The same pattern as the E22 sync script and skill |
+| **Pinned by what was imported** | The version is whatever tarball was imported, no floating fetch | `sources.lock` per repo; bumping is a deliberate change |
+| **Only the LLVM libraries Mesa needs, linked statically into Mesa** | `MKLLVMRT` builds core, JIT, codegen and native only, linked statically into `gallium_dri.so` | D3: the same choice |
+| **X can be left out of an install** | `MKX11` and separate sets | D13 |
+
+**Not taken from NetBSD:**
+- **Reach-over makefiles** in place of upstream builds. That's the likely reason NetBSD's Mesa has been stuck
+  at **21.3.7 since 2022** while its libraries are current. We never rewrite upstream build systems.
+- **Its own soname numbering** (`libX11.so.7.1`, `libGL.so.3.0`). Same reason as OpenBSD.
+- **Two X stacks to choose between.** pkgsrc's `X11_TYPE=native` vs `modular` has been argued over for
+  years. We pick one answer, base X (D14).
+- **Moving the prefix later.** A prefix change to `/usr/X11R7` broke NetBSD's native builds (PR 54964).
+  `/usr/X11` is chosen once and doesn't move.
 
 ## Key decisions (defaults unless the maintainer says otherwise)
 
