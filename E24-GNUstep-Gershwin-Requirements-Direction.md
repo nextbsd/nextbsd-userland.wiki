@@ -64,7 +64,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | **nextbsd-xlibs** | X client libraries GNUstep needs: `libxcb`, `xcb-util*`, `libXt`, `libXrandr`, `libXcomposite`, `libXft` (+ freetype, fontconfig) | `NextBSD-xlibs` | Planned in E23 ([#564](https://github.com/nextbsd/nextbsd/issues/564)) |
 | **nextbsd-xlibre** | X tools: `xrandr`, `xdotool` | `NextBSD-xlibre` | Planned in E23 ([#570](https://github.com/nextbsd/nextbsd/issues/570)) |
 | **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, **ICU 76.1**), plus `launch_activate_socket()` in liblaunch for CUPS | `NextBSD-userland` | ICU exists |
-| **nextbsd-cups** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-cups` | New repo |
+| **nextbsd-printing-support** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job, and later whatever else printing needs. On macOS, CUPS converts documents with Apple's graphics frameworks, which NextBSD doesn't have, so filters and drivers (e.g. `cups-filters`, Ghostscript, Gutenprint) are likely to follow, to be scoped in the audits. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-printing-support` | New repo |
 | **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
 | **nextbsd-contrib** | `curl`, `wget` | `NextBSD-contrib` | New additions |
 | **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
@@ -107,7 +107,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 29 | `libXrandr` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 30 | `wget` | Keep | nextbsd-contrib | `NextBSD-contrib` |
 | 31 | `curl` | Keep (or Apple's `curl`, Q4) | nextbsd-contrib | `NextBSD-contrib` |
-| 32 | `cups` | **Removed from the list.** Apple's CUPS (`cups-522.4`, CUPS 2.3.4) is vendored instead, in its own repo. TLS: Apple's CUPS supports only Apple TLS or GnuTLS, so it builds after nextbsd-gnustep-support. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) | **nextbsd-cups** (new) | `NextBSD-cups` |
+| 32 | `cups` | **Removed from the list.** Apple's CUPS (`cups-522.4`, CUPS 2.3.4) is vendored instead, in its own repo. TLS: Apple's CUPS supports only Apple TLS or GnuTLS, so it builds after nextbsd-gnustep-support. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) | **nextbsd-printing-support** (new) | `NextBSD-printing-support` |
 | 33 | `libXcomposite` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 34 | `squashfs-tools-ng` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
 | 35 | `fusefs-squashfuse` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
@@ -129,7 +129,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 - 10 moved to E23;
 - 2 moved to E15;
 - 2 to nextbsd-contrib;
-- 1 (cups) to a new **nextbsd-cups**, vendoring Apple's CUPS;
+- 1 (cups) to a new **nextbsd-printing-support**, vendoring Apple's CUPS;
 - 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
 - 4 to nextbsd-gershwin-support;
 - 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
@@ -180,7 +180,7 @@ NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpi
 NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
 NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
 NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg
-NextBSD-cups              # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
+NextBSD-printing-support              # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
 NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
 ```
 
