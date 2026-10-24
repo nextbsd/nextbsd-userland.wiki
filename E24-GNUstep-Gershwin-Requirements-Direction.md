@@ -34,7 +34,7 @@ These are the FreeBSD packages it installs for building and running GNUstep and 
 | D7 | **ICU is 76.1**, not 74. The `.74` names in nextbsd-userland are mislabelled |
 | D8 | **wget: kept, in gershwin-nextbsd-support** (maintainer, 2026-10-24), because it is small and Gershwin tools use it (see "What wget is used for"). GNU wget 1.25.0, minimal: base OpenSSL and zlib, no NLS, no libpsl/libidn2/pcre2; about 1–2 MB (estimate). **GPLv3** (Apple avoids GPLv3, which is why macOS ships neither wget nor a newer bash), so it stays in the Gershwin-only package, not the default base |
 | D9 | **git: Apple's Git, client only, vendored into gershwin-nextbsd-support**, not base (maintainer, 2026-10-24). **Source:** apple-oss-distributions `Git-155` (2025-10), which is **upstream Git 2.50.1, unmodified**. Apple adds only packaging: an Xcode/`xcrun` Makefile (we write our own build), build options, a `gitconfig` using the macOS Keychain helper (`osxkeychain`, dropped on NextBSD) with `defaultBranch = main`, and prebuilt docs. Its one patch file (CVE-2021-21300) isn't applied and has been upstream since 2.30.2. **2.50.1 predates Rust** (optional in 2.52, on by default in 2.53, mandatory in Git 3.0, expected around the end of 2026), so we follow Apple's pin and Apple's eventual Rust decision. **Client only:** `git` plus the `git-remote-http`/`https` helpers (libcurl from nextbsd-userland) and SSH via base OpenSSH. `upload-pack`/`receive-pack` are built into `git` and stay. **Left out:** `git-daemon`, `git-http-backend`, gitweb, `git-shell`, `git-instaweb`, `git-svn`/`git-cvs*`/`git-p4`, `send-email`, `gitk`/`git-gui`, and anything needing Perl, Python, Tcl or gettext. GPLv2, kept out of the default base. Why not elsewhere: no BSD puts git in base (macOS ships it only with Xcode / Command Line Tools; FreeBSD/NetBSD use ports/pkgsrc; OpenBSD keeps CVS and wrote Game of Trees). `got` (ISC) reads Git repositories but has its own command line, isn't a `git` replacement, and would mean rewriting Gershwin's scripts |
-| D10 | **Gershwin builds and installs itself into `/System`** (maintainer, 2026-10-24), with gnustep-make's `gershwin` layout, as today. NextBSD provides its requirements: the libraries in `/usr` and `/usr/X11`, and the optional `NextBSD-toolchain` for building on the machine. **Open:** whether that includes GNUstep's core (libobjc2, gnustep-make/base/gui/back). If it does, `nextbsd-gnustep` (P5) is dropped so `/System` doesn't have two owners. Either way, Gershwin's uninstall must remove only what it installed (risk 4) |
+| D10 | **Gershwin builds and installs itself into `/System`, including GNUstep's core libraries** (libobjc2, gnustep-make/base/gui/back), with gnustep-make's `gershwin` layout, as today (maintainer, 2026-10-24). NextBSD provides only the requirements: libraries in `/usr` and `/usr/X11`, and the optional `NextBSD-toolchain` for building on the machine. **NextBSD does not ship GNUstep**, so `nextbsd-gnustep` is dropped and `/System` has one owner for GNUstep's files |
 
 **pkgconf vs pkg-config.** They do the same job: both read the same `.pc` files and take the same command-line
 flags.
@@ -78,7 +78,6 @@ In build order (all built by hand):
 | **nextbsd-mesa** (E23) | Plus **libGLU** (mesa/glu 9.0.3): two Gershwin apps and libs-quartzcore use it | `NextBSD-mesa` | E23 [#565](https://github.com/nextbsd/nextbsd/issues/565) |
 | **nextbsd-xlibre** (E23) | Plus the `xrandr` tool | `NextBSD-xlibre` | E23 [#570](https://github.com/nextbsd/nextbsd/issues/570) |
 | **nextbsd-gnustep-support** (new) | What GNUstep needs: jpeg-turbo 3.2.0, libpng 1.6.59, libtiff 4.7.2, giflib 6.1.3, GnuTLS 3.8.13 (+ nettle, gmp), cairo 1.18.6, **libsndfile 1.2.2** + libao 1.2.0 (sound), sqlite 3.54.1, **flite** (trimmed) and **FFmpeg** (trimmed). About 13–15 MiB without flite/FFmpeg, against 510 MiB of FreeBSD packages | `NextBSD-gnustep-support` | New repo |
-| **nextbsd-gnustep** (new) | GNUstep's core: libobjc2, gnustep-make, -base, -gui, -back (and libs-av), cross-built in the `gershwin` layout (Q1) | `NextBSD-gnustep` | New repo, phase 2 |
 | **nextbsd-printing-support** (new) | Apple's CUPS 2.3.4 (D5), with filters and drivers later | `NextBSD-printing-support` | New repo |
 | **gershwin-nextbsd-support** (new) | What only Gershwin uses: **git** (Apple's 2.50.1, client only; D9), **wget** (minimal; D8), **xdotool**, **lcms2** (Color pane), **sqlite3** if only Gershwin needs it (PackageManager), and later libvncserver/FreeRDP if RemoteDesktop returns | `NextBSD-gershwin-support` | New repo |
 
@@ -149,7 +148,7 @@ In build order (all built by hand):
 
 | Q | Question | Answer | Audit |
 |---|---|---|---|
-| Q1 | Where GNUstep is built | **Hybrid, in two steps.** (1) An optional **`NextBSD-toolchain`** package, like Xcode's Command Line Tools: clang/lld 19.1.7, LLVM binutils, gmake and pkgconf, with cmake and autotools as an extra. Gershwin needs a compiler on the machine (its Software Update rebuilds repos, and the live image keeps `/Developer`). Base already has the headers, libc++ and runtime files; estimated 150–250 MiB, against 2,230 MiB of FreeBSD build tools today. (2) A new **`nextbsd-gnustep`** repo cross-builds GNUstep's core (libobjc2, gnustep-make/base/gui/back) into **`NextBSD-gnustep`**, at Gershwin's pins and patches. CI needs a Linux-native libobjc2+make+base for `plmerge`; it never ships | 1 |
+| Q1 | Where GNUstep is built | **Hybrid, in two steps.** (1) An optional **`NextBSD-toolchain`** package, like Xcode's Command Line Tools: clang/lld 19.1.7, LLVM binutils, gmake and pkgconf, with cmake and autotools as an extra. Gershwin needs a compiler on the machine (its Software Update rebuilds repos, and the live image keeps `/Developer`). Base already has the headers, libc++ and runtime files; estimated 150–250 MiB, against 2,230 MiB of FreeBSD build tools today. (2) ~~A `nextbsd-gnustep` repo cross-building GNUstep's core~~: **dropped by D10**, since Gershwin builds GNUstep's core itself | 1 |
 | Q2 | ICU names | Base ICU exports the standard ICU C API, but its headers rename symbols by default and there are no pkg-config files. **Fix in nextbsd-userland:** turn renaming off by default in `uconfig.h`, add a `/usr/include/icucore/unicode` link, and add `icu-uc`/`icu-i18n`/`icu-io` `.pc` files using `-licucore`. Don't add `libicuuc`/`libicui18n` names, and don't let pkg's "provides" (E23 D14) advertise ICU | 2 |
 | Q3 | TLS | **Keep a minimal GnuTLS** (3.8.13, nettle 3.10.2, gmp 6.3.0, bundled libtasn1/libunistring, p11-kit and libidn2 off), trusting the same `/etc/ssl/certs` as OpenSSL. gnustep-base's TLS is GnuTLS-only; it dropped OpenSSL in 1.25.0. `NSURLSession` uses curl and base OpenSSL | 2 |
 | Q4 | Apple sources | See D4 | 3 |
@@ -195,7 +194,6 @@ NextBSD-gnustep-support   # image formats, GnuTLS, cairo, sound, SQLite, flite, 
 NextBSD-printing-support  # Apple's CUPS
 NextBSD-toolchain         # on-machine clang 19.1.7, gmake, pkgconf (+ cmake, autotools)
 NextBSD-gershwin-support  # git (Apple's 2.50.1, client only), wget, xdotool, lcms2
-NextBSD-gnustep           # later (phase 2): GNUstep core, once nextbsd-gnustep exists
 ```
 
 **Not listed, because they come with the base system** (`NextBSD-everything`):
@@ -238,9 +236,7 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
     **wget** (D8: 1.25.0, minimal), xdotool and lcms2 (and sqlite3, if only Gershwin needs
     it).
 
-**P5, nextbsd-gnustep (phase 2; likely dropped, see D10)**
-12. Cross-build GNUstep's core in the `gershwin` layout at Gershwin's pins: a Linux-native libobjc2+make+base for
-    `plmerge`, and a NextBSD cross-config for gnustep-base.
+**P5, nextbsd-gnustep: dropped (D10).** Gershwin builds GNUstep's core itself.
 
 **P6, packaging and the final step**
 13. nextbsd-pkg packages for every new repo.
@@ -253,15 +249,16 @@ Each item becomes a ticket under nextbsd#574 when this plan is agreed.
    Objects. Users will notice.
 2. **Things fail quietly.** A missing libsndfile, libao or libXcursor makes GNUstep build without that feature
    instead of failing. A missing `plmerge` gives apps incomplete Info plists.
-3. **Coupling to Gershwin's pins.** Gershwin builds GNUstep from master (about 1,300 commits past gui 0.32.0) and
-   moves its pins often.
-4. **`make uninstall` hazard, today (independent of E24).** This is about GNUstep and Gershwin themselves, which
-   install into `/System` with gnustep-make's `gershwin` layout. The vendored requirements go in `/usr` and
-   `/usr/X11` and aren't affected. On NextBSD, gershwin-developer's `make uninstall` (`Makefile:53–70` on main)
-   deletes **every** `/System/Library/*` directory except `Caches`, `Extensions` and `LaunchDaemons`, plus
-   `/System/Applications`. That removes OS-owned directories such as `LaunchAgents` (shipped by nextbsd-userland
-   today) and future ones such as `Filesystems` and `Fonts`. The fix belongs in Gershwin: uninstall only the files
-   its own install recorded.
+3. **Gershwin's GNUstep build needs our libraries to keep up.** Gershwin builds GNUstep from master (about 1,300
+   commits past gui 0.32.0) and moves its pins often; the support libraries must track what that needs.
+4. **Gershwin's `make uninstall` keeps only known directories.** On NextBSD, gershwin-developer's `make uninstall`
+   (`Makefile:53–70`) keeps `Caches`, `Extensions` and `LaunchDaemons` and deletes every other `/System/Library/*`
+   directory, plus `/System/Applications`. **Today that's safe** (checked on a NextBSD install, 2026-10-24).
+   NextBSD's `/System/Library` holds only those three plus `LaunchAgents`, which is empty apart from a `.keep`
+   placeholder and would be restored by a package upgrade. **Future NextBSD directories** under `/System/Library`
+   (the planned `Filesystems` bundles, `Fonts` from E23) need adding to that keep list (or the uninstall changed to
+   keep pkg-owned directories) when they land. The vendored requirements in `/usr` and `/usr/X11` aren't
+   affected.
 5. **Apple sources are older.** libxml2 2.9.13, libffi 3.4.0-rc2, curl 8.7.1 and CUPS 2.3.4 date from 2020–2024,
    with unknown backports (step 3).
 6. **CUPS needs GnuTLS and launchd work** (D5, step 4).
