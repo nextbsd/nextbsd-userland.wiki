@@ -180,7 +180,7 @@ NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpi
 NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
 NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
 NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg
-NextBSD-printing-support              # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
+NextBSD-printing-support  # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
 NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
 ```
 
