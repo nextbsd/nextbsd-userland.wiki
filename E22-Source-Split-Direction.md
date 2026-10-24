@@ -6,28 +6,27 @@ toward it. E21's [constraints from E22](E21-FreeBSD-Module-Kext-Conversion-Plan#
 section lists what that means in practice. E22 starts after E21's plan is settled, with the usual
 process: several audits, a plan on this wiki, then the epic and tickets.
 
-## Every repo, before and after
+## Every repo: today, future and action
 
-Every repo in the `nextbsd` org, as of 2026-10-24. **Bold** marks a change. "Pending" marks something
-not decided yet.
+Every repo in the `nextbsd` org, as of 2026-10-24. "Pending" marks something not decided yet.
 
-| Repo | Today | After E21 (kext conversion) | After E22 (source split) |
+| Repo | Today | Future | Action |
 |---|---|---|---|
-| **nextbsd** | Meta repo: issues and epics, the board, the wiki, `build.sh` (IMG and ISO assembly) | Unchanged; `build.sh` fetches the renamed graphics kexts and the new FreeBSD kexts | Unchanged |
-| **nextbsd-userland** | The Darwin system layer: Mach, launchd, configd, CoreFoundation, IOKit, kext_tools and the daemons | **kextd serves KextManager**, by-name kext loading, the filesystem kext loader | Unchanged; keeps its name as the Darwin userland |
-| **nextbsd-kernel** | Kernel patches, config and build workflow, applied to `freebsd-src` | **Publishes a kernel SDK** (headers, config headers, exported symbols, build ID); em and net80211 compiled in | **Holds the kernel source itself** (core, VM, VFS, network core, compiled-in drivers, Mach and IOKit); no `freebsd-src` |
-| **nextbsd-kernel-extensions** | Builds the whole FreeBSD module tree, but ships only graphics kexts (drm-kmod, NVIDIA) plus IntelWiFi and IntelEthernet | **Renamed to `nextbsd-kernel-extensions-graphics`.** Then a **brand-new `nextbsd-kernel-extensions`** builds every FreeBSD-derived kext from `freebsd-src` against the SDK, one directory per kext | **Holds the module source** (drivers, filesystems, protocols) in each kext's directory |
-| **nextbsd-kernel-extensions-graphics** | Doesn't exist | **The renamed repo:** drm-kmod and NVIDIA kexts (NVIDIA as its own workflow) | **Holds the graphics driver source** |
-| **drm-kmod** | Fork of `freebsd/drm-kmod` | Unchanged; the graphics repo builds from it | **Pending:** moves into the graphics repo, or stays as its import source |
-| **nextbsd-freebsd-compat** | Scripts only (146 KB) that build the FreeBSD base set (libc, libraries, PAM, command suites) from `/usr/src` | Unchanged | **Pending:** its source moves into nextbsd-contrib and this repo is retired (leading candidate), or it is renamed and holds the source itself |
-| **nextbsd-contrib** | Third-party programs in base: sudo, zsh, pico, built from source | **Pending:** pkg's source, if it goes here ([pkg design](https://github.com/nextbsd/nextbsd-pkg/wiki/NextBSD-pkg-only-from-NextBSD)) | **Leading candidate:** also holds the FreeBSD base set source |
-| **freebsd-src** | Fork of `freebsd/freebsd-src` (`releng/15.1`), synced daily; everything builds from it | Still used (through the toolchain image) | **Goes away.** Each repo syncs its own paths from upstream FreeBSD |
-| **nextbsd-kernel-toolchain** | Containers that bake a full `freebsd-src` checkout and build Clang from its `contrib/llvm-project` | Unchanged; referenced only by image tag | **Renamed to `nextbsd-toolchain`:** builds `llvm-project` itself, for every repo |
-| **nextbsd-pkg** | The packaging pipeline: turns the component repos' artifacts into packages and publishes the NextBSD flat repo | **Packages the new FreeBSD kexts and the renamed graphics kexts;** kernel build-ID check. **Pending:** whether pkg's source is built here ([pkg design](https://github.com/nextbsd/nextbsd-pkg/wiki/NextBSD-pkg-only-from-NextBSD)) | Unchanged role. A rename (e.g. `nextbsd-pkg-repo`) only after the repo URL no longer depends on the repo name |
-| **nextbsd-overlays** | Seed-once, admin-owned config (`/etc`, the loader fragment) | Unchanged | Unchanged |
-| **nextbsd-ci** | Shared CI: the QEMU/expect boot harness, the marker manifest, reusable boot-test actions | Unchanged | Unchanged |
-| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | Unchanged | Unchanged (outside the base split) |
-| **nextbsd.github.io** | The website | Unchanged | Unchanged |
+| **freebsd-src** | Fork of `freebsd/freebsd-src` (`releng/15.1`), synced daily; everything builds from it | — | **Goes away** (E22). Each repo syncs its own paths straight from upstream FreeBSD |
+| **nextbsd-kernel** | Kernel patches, config and build workflow, applied to `freebsd-src` | The kernel source itself: core, VM, VFS, network core, compiled-in drivers, Mach and IOKit. Publishes the kernel SDK | **Publishes a kernel SDK** (E21); **imports the kernel source** (E22) |
+| **nextbsd-kernel-extensions** | Builds the whole FreeBSD module tree, but ships only graphics kexts (drm-kmod, NVIDIA) plus IntelWiFi and IntelEthernet | A brand-new repo: every FreeBSD-derived kext (drivers, filesystems, protocols), one directory per kext, with each kext's source in its directory | **Renamed to `-graphics`, then re-created new** (E21); **imports module source** (E22) |
+| **nextbsd-kernel-extensions-graphics** | Doesn't exist | The graphics kexts (drm-kmod, NVIDIA as its own workflow), with the graphics driver source | **New, by renaming today's nextbsd-kernel-extensions** (E21); **imports graphics source** (E22) |
+| **drm-kmod** | Fork of `freebsd/drm-kmod` | Pending | **Pending** (E22): moves into the graphics repo, or stays as its import source |
+| **nextbsd-kernel-toolchain** | Containers that bake a full `freebsd-src` checkout and build Clang from its `contrib/llvm-project` | `nextbsd-toolchain`: builds `llvm-project` itself, for every repo | **Renamed to `nextbsd-toolchain`** (E22) |
+| **nextbsd-freebsd-compat** | Scripts only (146 KB) that build the FreeBSD base set (libc, libraries, PAM, command suites) from `/usr/src` | Pending | **Pending** (E22): retired, with its source going into nextbsd-contrib (leading candidate), or renamed to hold the source itself |
+| **nextbsd-contrib** | Third-party programs in base: sudo, zsh, pico, built from source | Code from other projects shipped in base: sudo, zsh, pico, and probably the FreeBSD base set and pkg | **Pending:** absorbs pkg's source ([pkg design](https://github.com/nextbsd/nextbsd-pkg/wiki/NextBSD-pkg-only-from-NextBSD)) and the FreeBSD base set (E22, leading candidate) |
+| **nextbsd-pkg** | The packaging pipeline: turns the component repos' artifacts into packages and publishes the NextBSD flat repo | The same pipeline, also packaging the new FreeBSD kexts and the renamed graphics kexts, with a kernel build-ID check | **Extended** (E21). **Pending:** whether pkg's source is built here. A rename (e.g. `nextbsd-pkg-repo`) only after the repo URL stops depending on the repo name |
+| **nextbsd-userland** | The Darwin system layer: Mach, launchd, configd, CoreFoundation, IOKit, kext_tools and the daemons | The same, plus kextd serving KextManager, by-name kext loading, and the filesystem kext loader | **Extended** (E21); keeps its name as the Darwin userland |
+| **nextbsd** | Meta repo: issues and epics, the board, the wiki, `build.sh` (IMG and ISO assembly) | The same; `build.sh` fetches the renamed graphics kexts and the new FreeBSD kexts | **Updated** (E21): new fetch sources |
+| **nextbsd-overlays** | Seed-once, admin-owned config (`/etc`, the loader fragment) | The same | Unchanged |
+| **nextbsd-ci** | Shared CI: the QEMU/expect boot harness, the marker manifest, reusable boot-test actions | The same | Unchanged |
+| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | The same | Unchanged (outside the base split) |
+| **nextbsd.github.io** | The website | The same | Unchanged |
 
 ## Goal
 
