@@ -1,5 +1,7 @@
 # E23: Display server & graphics stack — plan
 
+> **Repo conventions:** all new source repos in this epic follow [Source repo conventions](Source-Repo-Conventions) (the nextbsd-xlibs pattern, decided 2026-10-24).
+
 Epic: [nextbsd/nextbsd#561](https://github.com/nextbsd/nextbsd/issues/561). Tickets are listed under "Tickets" below.
 
 Scoped 2026-10-24 against FreeBSD `releng/15.1` (LLVM `llvmorg-19.1.7`, `cd708029e0b2`), Mesa 26.2.5,

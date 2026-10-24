@@ -1,5 +1,7 @@
 # E24: GNUstep & Gershwin requirements — plan
 
+> **Repo conventions:** all new source repos in this epic follow [Source repo conventions](Source-Repo-Conventions) (the nextbsd-xlibs pattern, decided 2026-10-24).
+
 Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). **Status: tickets filed** (see "Tickets").
 
 **Starting point:** gershwin-developer

@@ -68,3 +68,5 @@ wiki holds the cross-cutting design that spans components.
   [nextbsd-kernel wiki](https://github.com/nextbsd/nextbsd-kernel/wiki/Linux-pty-ptmx)
   (issue #530) — it makes *interactive* apps that allocate a pty work once a user is
   inside the root. It is adjacent to, and complementary with, the user-aware chroot.
+
+- [Source repo conventions](Source-Repo-Conventions): layout and rules for repos that cross-build pinned upstream source
