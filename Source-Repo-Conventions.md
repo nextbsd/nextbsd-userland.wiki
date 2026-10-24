@@ -10,7 +10,8 @@ Decided by the maintainer on 2026-10-24. The reference implementation is **nextb
 | `sources.lock` | One line per component: `<name> <version> <sha256> <url>`. Upstream release tarballs or tag archives only. Bumping a version is a deliberate edit of this file |
 | `patches/<name>/series` | The patches for a component, in order (`#` comments allowed). Every `*.patch` in the directory must be listed, and every patch must carry an `Origin:` header line (DEP-3 style: upstream commit or MR, nextbsd-ports, a FreeBSD port file used as a reference, or `NextBSD` for our own). The build refuses anything else |
 | `cross/meson/{amd64,arm64}.ini` | Checked-in meson cross files (`system = 'freebsd'`, `c_ld = 'lld'`). A second cross file with the sysroot and LLVM paths is generated per run and passed first |
-| `cross/autotools/{amd64,arm64,common}.site` | `CONFIG_SITE` files for `--host=<triple>` autotools builds |
+| `cross/autotools/{amd64,arm64,common}.site` | `CONFIG_SITE` files for `--host=<triple>` autotools builds. **`-fuse-ld=lld` goes in `CC`/`CXX`, not `LDFLAGS`**: older bundled libtool drops it from `LDFLAGS`, and the link then silently uses the runner's `ld` |
+| `cross/cmake/{amd64,arm64}.cmake` | CMake toolchain files, where a repo has CMake components (added in nextbsd-gnustep-support#4) |
 | `README.md`, `NOTICE.md`, `LICENSE` | Rules, per-component licences (checked against each tarball), and the repo's own licence |
 
 ## Build
