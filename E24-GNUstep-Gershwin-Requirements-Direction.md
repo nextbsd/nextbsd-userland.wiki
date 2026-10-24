@@ -1,31 +1,38 @@
-# E24: GNUstep & Gershwin requirements — direction
+# E24: GNUstep & Gershwin requirements — plan
 
-Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). **Status: direction only; audits pending.**
-This page records where each requirement is meant to land, so the audits and later tickets start from a
-shared picture.
+Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). **Status: plan for review, built on four audits;
+tickets not filed yet.**
 
 **Starting point:** gershwin-developer
 [`Library/OSSupport/nextbsd.txt`](https://github.com/gershwin-desktop/gershwin-developer/blob/main/Library/OSSupport/nextbsd.txt).
-That's the 43 FreeBSD packages it installs today for building and running GNUstep and Gershwin.
+These are the FreeBSD packages it installs for building and running GNUstep and Gershwin. Today they resolve to
+**186 FreeBSD packages, 4,010 MiB** (audit 1).
 
 **Pending change upstream:** [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79)
-("Stop installing ImageMagick", open). It **removes `ImageMagick7`** (nothing uses it any more; `appwrap` now
-uses `svgconvert`, a small lunasvg-based tool gershwin-components builds from source,
-gershwin-desktop/gershwin-components#137) and **adds `pkgconf`**. Both are reflected below, as row 6 and the
-new row 44.
+(open) removes `ImageMagick7` and adds `pkgconf`. Both are reflected below.
+
+**Audits** (read-only, 2026-10-24):
+1. [GNUstep build model](E24-Audit-1-GNUstep-Build-Model)
+2. [GNUstep support libraries](E24-Audit-2-GNUstep-Support-Libraries)
+3. [Darwin and base candidates](E24-Audit-3-Darwin-And-Base-Candidates)
+4. [Gershwin libraries and the final step](E24-Audit-4-Gershwin-Libraries-And-Final-Step)
 
 **Rules** (same as [E23](E23-Display-Server-Graphics-Stack-Plan)):
-- built from pinned upstream source into base, with no FreeBSD packages, ports or ports tools;
-- Darwin components come from Apple's sources where Apple ships them;
+- built from pinned upstream source (or Apple's source) into base, with no FreeBSD packages, ports or ports tools;
 - builds run by hand, in order, after E23's repos.
 
 ## Decided
 
 | # | Decision |
 |---|---|
-| D1 | **pkgconf, never freedesktop's `pkg-config`.** See the comparison below. Wherever a build asks for `pkg-config`, it gets pkgconf through a `pkg-config` link. It ships only if GNUstep is built on the machine (Q1); otherwise it's a build tool in the CI container (nextbsd-kernel-toolchain#13) |
-| D2 | **No D-Bus, no Avahi.** GNUstep Distributed Objects, Mach/XPC, launchd and notifyd replace D-Bus; mDNSResponder replaces Avahi. See "Not wanted" below |
+| D1 | **pkgconf, never freedesktop's `pkg-config`.** See the comparison below |
+| D2 | **No D-Bus, no Avahi.** GNUstep Distributed Objects, Mach/XPC, launchd and notifyd replace D-Bus; mDNSResponder replaces Avahi. See "Not wanted" |
 | D3 | **No ImageMagick**, matching gershwin-developer#79 |
+| D4 | **Apple's source goes in nextbsd-userland wherever Apple ships an equivalent and its license allows** (maintainer, 2026-10-24): **libxml2** (`libxml2-39.10`, 2.9.13, MIT), **libxslt** (`libxslt-21.13`, 1.1.35, MIT), **libffi** (`libffi-40`, 3.4.0-rc2, MIT), **curl** (`curl-166.0.0.0.1`, 8.7.1, curl license; built with base OpenSSL, since Apple's TLS doesn't exist on NextBSD), joining ICU (`swift-foundation-icu`, 76.1). **SQLite** has no Apple repo, so it stays upstream. **CUPS** has an Apple source but lives in nextbsd-printing-support (D9). **Caveat:** Apple's versions are older than upstream and their backported security fixes are unconfirmed, so each needs a CVE check (step 3) |
+| D5 | **CUPS: Apple's `cups-522.4` (2.3.4, Apache-2.0) in its own repo, nextbsd-printing-support.** It's removed from Gershwin's list. Apple's CUPS gets TLS only from GnuTLS, which is in nextbsd-gnustep-support (built after nextbsd-userland), so it can't sit in userland. It's built with `--with-dnssd=mdnsresponder`. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) |
+| D6 | **The Gershwin-only repo is `gershwin-nextbsd-support`.** GitHub org and package name still to decide |
+| D7 | **ICU is 76.1**, not 74. The `.74` names in nextbsd-userland are mislabelled |
+| D8 | **wget: proposed drop.** curl covers every use; see "What wget is used for" |
 
 **pkgconf vs pkg-config.** They do the same job: both read the same `.pc` files and take the same command-line
 flags.
@@ -56,83 +63,97 @@ a FreeBSD repo themselves.
 That needs changes in the Gershwin repos, which E24 tracks as its last step:
 - gershwin-developer's bootstrap installs from the NextBSD repo only;
 - gershwin-desktop's `targets/nextbsd/pkglist.txt` and its image build drop the FreeBSD repo file.
-
 ## Repos and packages
 
-| Repo | Holds (for these requirements) | NextBSD package | Status |
+In build order (all built by hand):
+
+| Repo | Holds | Package | Status |
 |---|---|---|---|
-| **nextbsd-xlibs** | X client libraries GNUstep needs: `libxcb`, `xcb-util*`, `libXt`, `libXrandr`, `libXcomposite`, `libXft` (+ freetype, fontconfig) | `NextBSD-xlibs` | Planned in E23 ([#564](https://github.com/nextbsd/nextbsd/issues/564)) |
-| **nextbsd-xlibre** | X.Org tools: `xrandr` | `NextBSD-xlibre` | Planned in E23 ([#570](https://github.com/nextbsd/nextbsd/issues/570)) |
-| **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, **ICU 76.1**), plus `launch_activate_socket()` in liblaunch for CUPS | `NextBSD-userland` | ICU exists |
-| **nextbsd-printing-support** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job, and later whatever else printing needs. On macOS, CUPS converts documents with Apple's graphics frameworks, which NextBSD doesn't have, so filters and drivers (e.g. `cups-filters`, Ghostscript, Gutenprint) are likely to follow, to be scoped in the audits. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-printing-support` | New repo |
-| **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
-| **nextbsd-contrib** | `curl` (wget proposed for dropping) | `NextBSD-contrib` | New addition |
-| **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
-| **gershwin-nextbsd-support** (new) | What only the Gershwin desktop uses: speech, remote desktop, media, and tools such as `xdotool`. **GitHub org and package name to be decided** (`gershwin-*` matches the gershwin-desktop org's repos; packages so far are `NextBSD-*`) | `NextBSD-gershwin-support` (name TBD) | New repo |
-| **E15 filesystems** ([#471](https://github.com/nextbsd/nextbsd/issues/471)) | `squashfs-tools-ng`, squashfuse | to decide in E15 | Moved to E15 |
-| **nextbsd-toolchain** | The compiler and build tools, **only if** GNUstep is built on the machine (Q1) | `NextBSD-toolchain` (only if Q1 says so) | Decision pending |
+| **nextbsd-userland** | Darwin layer, plus Apple's **libxml2, libxslt, libffi, curl** (D4), ICU 76.1 with the Q2 fixes, and `launch_activate_socket()` for CUPS | `NextBSD-userland` | Exists; additions |
+| **nextbsd-contrib** | **git** (new: the image build and checkout need it), **squashfs-tools-ng + squashfuse** (AppImage integration; with libfuse3, zstd, lz4), nano or pico | `NextBSD-contrib` | Exists; additions |
+| **nextbsd-toolchain** (today nextbsd-kernel-toolchain) | Also publishes the optional on-machine toolchain: clang/lld 19.1.7 running *on NextBSD*, LLVM binutils, gmake, pkgconf; cmake and autotools as extras | `NextBSD-toolchain` | New package (not yet in nextbsd-kernel-toolchain#10) |
+| **nextbsd-xlibs** (E23) | Plus from E24: `xcb-util*`, `libXcomposite`, `libXft`, **`libXcursor`**, **pixman** (moved from xlibre), **expat**, freetype (no libpng), fontconfig | `NextBSD-xlibs` | E23 [#564](https://github.com/nextbsd/nextbsd/issues/564) |
+| **nextbsd-mesa** (E23) | Plus **libGLU** (mesa/glu 9.0.3): two Gershwin apps and libs-quartzcore use it | `NextBSD-mesa` | E23 [#565](https://github.com/nextbsd/nextbsd/issues/565) |
+| **nextbsd-xlibre** (E23) | Plus the `xrandr` tool | `NextBSD-xlibre` | E23 [#570](https://github.com/nextbsd/nextbsd/issues/570) |
+| **nextbsd-gnustep-support** (new) | What GNUstep needs: jpeg-turbo 3.2.0, libpng 1.6.59, libtiff 4.7.2, giflib 6.1.3, GnuTLS 3.8.13 (+ nettle, gmp), cairo 1.18.6, **libsndfile 1.2.2** + libao 1.2.0 (sound), sqlite 3.54.1, **flite** (trimmed) and **FFmpeg** (trimmed). About 13–15 MiB without flite/FFmpeg, against 510 MiB of FreeBSD packages | `NextBSD-gnustep-support` | New repo |
+| **nextbsd-gnustep** (new) | GNUstep's core: libobjc2, gnustep-make, -base, -gui, -back (and libs-av), cross-built in the `gershwin` layout (Q1) | `NextBSD-gnustep` | New repo, phase 2 |
+| **nextbsd-printing-support** (new) | Apple's CUPS 2.3.4 (D5), with filters and drivers later | `NextBSD-printing-support` | New repo |
+| **gershwin-nextbsd-support** (new) | What only Gershwin uses: **xdotool**, **lcms2** (Color pane), **sqlite3** if only Gershwin needs it (PackageManager), and later libvncserver/FreeRDP if RemoteDesktop returns | name TBD (D6) | New repo |
 
 ## Every requirement in `nextbsd.txt`
 
 | # | Today (FreeBSD package) | Decision | Repo | NextBSD package |
 |---|---|---|---|---|
-| 1 | `llvm` | Build tool; ships only if GNUstep is built on the machine (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 2 | `jpeg-turbo` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 3 | `tiff` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 4 | `png` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 5 | `lcms2` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 6 | `ImageMagick7` | **Remove**: dropped upstream by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Nothing uses it any more; SVG goes through `svgconvert`, built by gershwin-components | — | — |
-| 7 | `libxml2` | Keep (or Apple's `libxml2`, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
-| 8 | `libxslt` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 9 | `gnutls` | Keep for gnustep-base's TLS, with its dependencies (nettle, libtasn1, p11-kit, gmp); or base OpenSSL (Q3) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 10 | `libffi` | Keep (or Apple's `libffi`, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
-| 11 | `icu` | **Already in base**: ICU 76.1 from `swift-foundation-icu`. Needs the standard names for GNUstep (Q2) | nextbsd-userland | `NextBSD-userland` |
-| 12 | `cairo` | Keep. Needs pixman: E23 builds pixman in nextbsd-xlibre ([#566](https://github.com/nextbsd/nextbsd/issues/566)); move it to nextbsd-xlibs if GNUstep's libraries mustn't depend on the server repo (Q5) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 13 | `libXft` | Moved to E23 (needs freetype, fontconfig) | nextbsd-xlibs | `NextBSD-xlibs` |
-| 14 | `flite` | Keep (speech) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
+| 1 | `llvm` | On-machine compiler (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 2 | `jpeg-turbo` | Keep (3.2.0, keeps `libjpeg.so.8`) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 3 | `tiff` | Keep (4.7.2) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 4 | `png` | Keep (1.6.59) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 5 | `lcms2` | Keep (2.19.1); only Gershwin's Color pane uses it | gershwin-nextbsd-support | name TBD |
+| 6 | `ImageMagick7` | **Remove** (gershwin-developer#79) | — | — |
+| 7 | `libxml2` | **Apple's** (D4) | nextbsd-userland | `NextBSD-userland` |
+| 8 | `libxslt` | **Apple's** (D4) | nextbsd-userland | `NextBSD-userland` |
+| 9 | `gnutls` | Keep, minimal (Q3) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 10 | `libffi` | **Apple's** (D4) | nextbsd-userland | `NextBSD-userland` |
+| 11 | `icu` | **Already in base** (76.1); Q2 fixes | nextbsd-userland | `NextBSD-userland` |
+| 12 | `cairo` | Keep (1.18.6, meson, no glib) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 13 | `libXft` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
+| 14 | `flite` | Keep, one voice (Q6); GNUstep's speech server uses it | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 15 | `libXt` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 16 | `portaudio` | Keep (sound) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 17 | `gmake` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 18 | `cmake-core` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 19 | `openssl` | **Already in base**: FreeBSD base `libcrypto`/`libssl` | nextbsd-freebsd-compat | `NextBSD-freebsd-compat` |
-| 20 | `freeglut` | **Confirm a consumer first**; it pulls in a second GL stack today. Drop if unused | nextbsd-gnustep-support (if kept) | `NextBSD-gnustep-support` |
-| 21 | `giflib` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 22 | `libao` | Keep (sound) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 23 | `dbus` | **Remove (unwanted).** NextBSD already has the Darwin equivalents: Mach/XPC, launchd and notifyd for system services and notifications, and **GNUstep Distributed Objects** for GNUstep/Gershwin IPC. Whatever Gershwin uses D-Bus for moves to those | — | — |
+| 16 | `portaudio` | **Remove**: nothing links it (it only brought libsndfile in by accident) | — | — |
+| 17 | `gmake` | On-machine build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 18 | `cmake-core` | On-machine build tool, optional extra (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 19 | `openssl` | **Already in base**: OpenSSL 3.5.6 | nextbsd-freebsd-compat | `NextBSD-freebsd-compat` |
+| 20 | `freeglut` | **Remove**: no GLUT call anywhere. Its libGLU dependency is kept (nextbsd-mesa) | — | — |
+| 21 | `giflib` | Keep (6.1.3) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 22 | `libao` | Keep (1.2.0), with libsndfile, for NSSound | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 23 | `dbus` | **Remove** (D2) | — | — |
 | 24 | `libxcb` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 25 | `xcb-util-cursor` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 26 | `xcb-util` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 27 | `xcb-util-wm` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 28 | `xrandr` | Moved to E23 (tool) | nextbsd-xlibre | `NextBSD-xlibre` |
+| 28 | `xrandr` | Moved to E23 | nextbsd-xlibre | `NextBSD-xlibre` |
 | 29 | `libXrandr` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 30 | `wget` | **Proposed: drop.** Nothing needs wget itself; curl (row 31) covers every use, and wget is GPLv3 (it would be nextbsd-contrib's first GPL program). See "What wget is used for" below | — | — |
-| 31 | `curl` | Keep (or Apple's `curl`, Q4) | nextbsd-contrib | `NextBSD-contrib` |
-| 32 | `cups` | **Removed from the list.** Apple's CUPS (`cups-522.4`, CUPS 2.3.4) is vendored instead, in its own repo. TLS: Apple's CUPS supports only Apple TLS or GnuTLS, so it builds after nextbsd-gnustep-support. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) | **nextbsd-printing-support** (new) | `NextBSD-printing-support` |
+| 30 | `wget` | **Proposed drop** (D8) | — | — |
+| 31 | `curl` | **Apple's** (D4), with base OpenSSL | nextbsd-userland | `NextBSD-userland` |
+| 32 | `cups` | **Removed from the list**; Apple's CUPS (D5) | nextbsd-printing-support | `NextBSD-printing-support` |
 | 33 | `libXcomposite` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
-| 34 | `squashfs-tools-ng` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
-| 35 | `fusefs-squashfuse` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
-| 36 | `autoconf` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 37 | `automake` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 38 | `libtool` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 39 | `libvncserver` | Keep (remote desktop) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
-| 40 | `freerdp` | Keep (remote desktop); trim the configuration (Q6) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
-| 41 | `ffmpeg` | Keep (media); trim the configuration (Q6) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
-| 42 | `sqlite3` | Keep (or Apple's SQLite, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
-| 43 | `xdotool` | **Gershwin-specific** (Whisper types text into windows). A separate upstream (jordansissel/xdotool, BSD-3-Clause, `v4.20260303.1`), not XLibre or X.Org. Needs `libXtst`, `libXinerama`, `libxkbcommon` from nextbsd-xlibs | gershwin-nextbsd-support | `NextBSD-gershwin-support` (name TBD) |
-| 44 | `pkgconf` | Added by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Build tool (Q1). **pkgconf, not freedesktop's `pkg-config`**: pkgconf is an independent rewrite under an ISC-style license, while freedesktop's original is GPL-2.0-or-later. **OpenBSD made the same choice:** it removed its own ISC-licensed Perl `pkg-config` on 2025-11-10 ("It's not coming back") and ships pkgconf in base (3.0.10 as of 2026-10). The Perl one would also need Perl, which NextBSD's base doesn't have | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
+| 34 | `squashfs-tools-ng` | AppImage integration (E15 scope) | nextbsd-contrib | `NextBSD-contrib` |
+| 35 | `fusefs-squashfuse` | AppImage integration (E15 scope) | nextbsd-contrib | `NextBSD-contrib` |
+| 36 | `autoconf` | On-machine build tool, optional extra (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 37 | `automake` | On-machine build tool, optional extra (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 38 | `libtool` | On-machine build tool, optional extra (Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| 39 | `libvncserver` | **Deferred**: RemoteDesktop disabled upstream | gershwin-nextbsd-support (later) | name TBD |
+| 40 | `freerdp` | **Deferred**: RemoteDesktop disabled; needs a port to FreeRDP 3 | gershwin-nextbsd-support (later) | name TBD |
+| 41 | `ffmpeg` | Keep, LGPL decoders only (Q6); libs-gui, libs-av, Player, Whisper | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 42 | `sqlite3` | Keep (3.54.1); no Apple source | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| 43 | `xdotool` | Gershwin-only (Whisper) | gershwin-nextbsd-support | name TBD |
+| 44 | `pkgconf` | Added by gershwin-developer#79; on-machine build tool (D1, Q1) | nextbsd-toolchain | `NextBSD-toolchain` |
+| + | `libsndfile` | **Add**: gnustep-gui only builds NSSound with libsndfile and libao | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
+| + | `git` | **Add**: the image build and checkout need it | nextbsd-contrib | `NextBSD-contrib` |
+| + | `libGLU` | **Add**: was arriving only through freeglut | nextbsd-mesa | `NextBSD-mesa` |
+| + | `perl` | Build-time only (autotools); never ships | CI container | — |
 
-**Totals:**
-- 4 removed:
-  - ImageMagick7, also dropped upstream in gershwin-developer#79;
-  - dbus, unwanted (see "Not wanted" below);
-  - openssl and icu, because base has them;
-- 9 moved to E23 (xdotool moved out of E23 into gershwin-nextbsd-support);
-- 2 moved to E15;
-- 1 to nextbsd-contrib (curl); wget is proposed for dropping;
-- 1 (cups) to a new **nextbsd-printing-support**, vendoring Apple's CUPS;
-- 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
-- 5 to gershwin-nextbsd-support (with xdotool);
-- 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
+**Totals (44 lines plus 4 additions):**
+- 7 removed: ImageMagick7, portaudio, freeglut, dbus, and wget (proposed); openssl and icu are already in base;
+- 9 moved to E23, plus libGLU added there;
+- 5 to nextbsd-userland (4 Apple sources + ICU);
+- 2 (squashfs) plus git to nextbsd-contrib;
+- 10 to nextbsd-gnustep-support (with libsndfile);
+- 1 to nextbsd-printing-support;
+- 3 now and 2 deferred to gershwin-nextbsd-support;
+- 8 build tools to the optional `NextBSD-toolchain`.
+
+## What the audits settled
+
+| Q | Question | Answer | Audit |
+|---|---|---|---|
+| Q1 | Where GNUstep is built | **Hybrid, in two steps.** (1) An optional **`NextBSD-toolchain`** package, like Xcode's Command Line Tools: clang/lld 19.1.7, LLVM binutils, gmake and pkgconf, with cmake and autotools as an extra. Gershwin needs a compiler on the machine (its Software Update rebuilds repos, and the live image keeps `/Developer`). Base already has the headers, libc++ and runtime files; estimated 150–250 MiB, against 2,230 MiB of FreeBSD build tools today. (2) A new **`nextbsd-gnustep`** repo cross-builds GNUstep's core (libobjc2, gnustep-make/base/gui/back) into **`NextBSD-gnustep`**, at Gershwin's pins and patches. CI needs a Linux-native libobjc2+make+base for `plmerge`; it never ships | 1 |
+| Q2 | ICU names | Base ICU exports the standard ICU C API, but its headers rename symbols by default and there are no pkg-config files. **Fix in nextbsd-userland:** turn renaming off by default in `uconfig.h`, add a `/usr/include/icucore/unicode` link, and add `icu-uc`/`icu-i18n`/`icu-io` `.pc` files using `-licucore`. Don't add `libicuuc`/`libicui18n` names, and don't let pkg's "provides" (E23 D14) advertise ICU | 2 |
+| Q3 | TLS | **Keep a minimal GnuTLS** (3.8.13, nettle 3.10.2, gmp 6.3.0, bundled libtasn1/libunistring, p11-kit and libidn2 off), trusting the same `/etc/ssl/certs` as OpenSSL. gnustep-base's TLS is GnuTLS-only; it dropped OpenSSL in 1.25.0. `NSURLSession` uses curl and base OpenSSL | 2 |
+| Q4 | Apple sources | See D4 | 3 |
+| Q5 | Repo boundaries | **pixman moves to nextbsd-xlibs**, so the GNUstep libraries don't depend on the X server package. nextbsd-xlibs also adds **expat** (for fontconfig), **libXcursor**, and builds **freetype without libpng**. nextbsd-gnustep-support depends only on nextbsd-xlibs; libGLU goes in nextbsd-mesa | 2 |
+| Q6 | Size | **flite** trimmed to one voice (~6 MiB vs 60); **FFmpeg** LGPL, decoders only, no external libraries (~7.5 MiB vs 40, or 1.76 GB with dependencies). **libvncserver** and **FreeRDP** deferred: RemoteDesktop, their only user, has been disabled upstream since 2026-07-08, and its code needs FreeRDP 2 (end of life) | 4 |
+| Q7 | Prefix | **GNUstep:** gnustep-make's `gershwin` layout, unchanged. It matches NextBSD's `/System`, `/Local`, `/Network` and `/Local/Users`, and base's dynamic linker already searches `/System/Library/Libraries`. **Support libraries:** `/usr/X11` for those that need X (cairo; pixman, freetype and fontconfig in E23), otherwise `/usr`. Never `/usr/local`. Gershwin hard-codes many `/usr/local` paths (audit 1 lists them) | 1 |
 
 ## Not wanted: D-Bus, Avahi, and freedesktop's pkg-config
 
@@ -147,7 +168,6 @@ rewrite instead of freedesktop's `pkg-config`:
 
 Wherever Gershwin uses D-Bus today (the audits identify it), that use moves to the mechanisms above rather than
 NextBSD shipping D-Bus. Any build option that pulls D-Bus or Avahi in is turned off.
-
 ## What wget is used for
 
 Searched across the gershwin-desktop org (2026-10-24). Apart from the per-OS package lists and CI workflows,
@@ -162,68 +182,102 @@ there are five uses, and curl covers all of them:
 | docs `buildDocs.sh` | The docs build on Linux CI | Not part of the desktop |
 
 NextBSD's base also has FreeBSD's `fetch(1)` for simple downloads.
-
-## Questions for the audits
-
-1. **Where GNUstep is built.** Gershwin's Bootstrap builds GNUstep on the machine, which needs a compiler and
-   build tools in base. Base has none today (`WITHOUT_TOOLCHAIN`). The alternative is cross-building GNUstep in
-   CI against the base sysroot, like every other NextBSD component, using nextbsd-toolchain's clang 19.1.7. That
-   decides whether lines 1, 17, 18, 36–38 and 44 ship at all, and whether NextBSD builds GNUstep itself
-   (`libobjc2`, gnustep-make/base/gui/back).
-2. **ICU names.** Base ICU is `lib_FoundationICU.so`, with a `libicucore` alias. GNUstep looks for ICU via
-   pkg-config `icu-uc`/`icu-i18n` (`libicuuc`, `libicui18n`). Either add compatibility names and pkg-config
-   files in nextbsd-userland, or point GNUstep at `icucore`.
-3. **TLS.** Keep GnuTLS (nettle, libtasn1, p11-kit, gmp) for gnustep-base, or use base OpenSSL.
-4. **Darwin-pattern candidates.** Apple ships its own `libxml2`, `libffi`, `sqlite`, `curl` and `cups`. Decide
-   which come from Apple into nextbsd-userland instead of the support repos (CUPS already decided).
-5. **Repo boundaries.**
-   - Two support repos, or one.
-   - Their build order relative to E23 (they build after nextbsd-xlibs and nextbsd-mesa).
-   - Whether pixman moves from nextbsd-xlibre to nextbsd-xlibs, so cairo doesn't depend on the server repo.
-6. **Size.** Trim ffmpeg and freerdp to what the desktop uses.
-7. **Install prefix** for the support libraries: E23 uses `/usr/X11` for the X stack.
-
 ## Target `nextbsd.txt`: NextBSD packages only
-
-Once the repos above publish, Gershwin's `Library/OSSupport/nextbsd.txt` shrinks from 44 FreeBSD packages to
-**6 NextBSD packages, or 7 if GNUstep is built on the machine (Q1)**:
 
 ```
 # Gershwin on NextBSD: NextBSD packages only (from the NextBSD repo; no FreeBSD repo)
-NextBSD-xlibs             # libdrm + X client libraries (libxcb, xcb-util*, libXt, libXrandr, libXcomposite, libXft, freetype, fontconfig)
-NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpipe
-NextBSD-xlibre            # the X server, input/video drivers, xrandr, xset, setxkbmap, xinput
-NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
-NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg, xdotool (repo gershwin-nextbsd-support; name TBD)
-NextBSD-printing-support  # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
-NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
+NextBSD-xlibs             # libdrm, X client libraries, pixman, freetype, fontconfig, expat
+NextBSD-mesa              # Mesa + libglvnd + libGLU, llvmpipe
+NextBSD-xlibre            # the X server, drivers, xrandr, xset, setxkbmap, xinput
+NextBSD-gnustep-support   # image formats, GnuTLS, cairo, sound, SQLite, flite, FFmpeg
+NextBSD-printing-support  # Apple's CUPS
+NextBSD-toolchain         # on-machine clang 19.1.7, gmake, pkgconf (+ cmake, autotools)
+<gershwin-nextbsd-support package>  # xdotool, lcms2 (name TBD)
+NextBSD-gnustep           # later (phase 2): GNUstep core, once nextbsd-gnustep exists
 ```
 
 **Not listed, because they come with the base system** (`NextBSD-everything`):
-- `NextBSD-userland`: ICU (`swift-foundation-icu`);
+- `NextBSD-userland`: ICU, libxml2, libxslt, libffi, curl;
 - `NextBSD-freebsd-compat`: OpenSSL;
-- `NextBSD-contrib`: curl.
+- `NextBSD-contrib`: git, squashfs tools, sudo, zsh, pico.
 
-**Depends on other decisions:**
-- **D13 (E23):** if the X packages (`NextBSD-xlibs`, `NextBSD-mesa`, `NextBSD-xlibre`) end up in
-  `NextBSD-everything`, those three drop off this list, leaving 2 or 3.
-- **E15:** the squashfs tools (rows 34–35) are added here under whatever package E15 settles on, unless that
-  package is in base.
+If E23's D13 puts the X packages into `NextBSD-everything`, the first three drop off this list.
+
+## Phases
+
+Each item becomes a ticket under nextbsd#574 when this plan is agreed.
+
+**P0, base additions (nextbsd-userland, nextbsd-contrib, toolchain)**
+1. **ICU (Q2):** renaming off by default, the header link, and `icu-uc`/`icu-i18n`/`icu-io` `.pc` files; fix the
+   `.74` names.
+2. **Apple's libxml2, libxslt, libffi and curl (D4)** vendored into nextbsd-userland; curl with base OpenSSL and a
+   CA bundle owner.
+3. **CVE check** of each Apple source against upstream; carry missing fixes in `patches/`.
+4. **liblaunch `launch_activate_socket()`** for CUPS.
+5. **nextbsd-contrib:** git, squashfs-tools-ng, squashfuse (+ libfuse3, zstd, lz4), and nano or pico.
+6. **`NextBSD-toolchain`:** a clang/lld 19.1.7 that runs on NextBSD, plus LLVM binutils, gmake and pkgconf (cmake and
+   autotools as extras), published by the toolchain repo. Extends nextbsd-kernel-toolchain#10.
+
+**P1, E23 additions** (comments on the E23 tickets)
+7. nextbsd-xlibs (#564): libXcursor, expat, pixman moved from xlibre (#566), freetype without libpng.
+8. nextbsd-mesa (#565): libGLU 9.0.3.
+
+**P2, nextbsd-gnustep-support**
+9. Repo scaffold (as nextbsd-xlibs), then the libraries in the audit's tier order: libffi aside (D4), giflib, jpeg,
+   png, gmp, libsndfile, libao, sqlite; then libtiff, nettle; then GnuTLS; then cairo; then flite and FFmpeg
+   (trimmed). Build tools: NASM and gperf in the image.
+
+**P3, nextbsd-printing-support**
+10. Apple's CUPS 2.3.4 with `--with-dnssd=mdnsresponder`, GnuTLS from P2, the `org.nextbsd.cupsd` job, the
+    `_lp`/`_lpadmin` accounts, config in nextbsd-overlays, and the `lp`/`lpr` clash with base resolved.
+
+**P4, gershwin-nextbsd-support** (once D6 is decided)
+11. xdotool and lcms2 (and sqlite3, if only Gershwin needs it).
+
+**P5, nextbsd-gnustep (phase 2)**
+12. Cross-build GNUstep's core in the `gershwin` layout at Gershwin's pins: a Linux-native libobjc2+make+base for
+    `plmerge`, and a NextBSD cross-config for gnustep-base.
+
+**P6, packaging and the final step**
+13. nextbsd-pkg packages for every new repo.
+14. The Gershwin repo changes in "Final step" below.
+
+## Risks
+
+1. **The integrations go missing.** Without D-Bus, GTK, Qt and Firefox apps lose the global menu, "show in folder"
+   and Dock badges; their D-Bus side lives inside those toolkits. GNUstep apps keep them through Distributed
+   Objects. Users will notice.
+2. **Things fail quietly.** A missing libsndfile, libao or libXcursor makes GNUstep build without that feature
+   instead of failing. A missing `plmerge` gives apps incomplete Info plists.
+3. **Coupling to Gershwin's pins.** Gershwin builds GNUstep from master (about 1,300 commits past gui 0.32.0) and
+   moves its pins often.
+4. **`make uninstall` hazard, today.** Gershwin's `make uninstall` on NextBSD deletes almost all of
+   `/System/Library`, including the LaunchAgents nextbsd-userland ships.
+5. **Apple sources are older.** libxml2 2.9.13, libffi 3.4.0-rc2, curl 8.7.1 and CUPS 2.3.4 date from 2020–2024,
+   with unknown backports (step 3).
+6. **CUPS needs GnuTLS and launchd work** (D5, step 4).
+7. **GnuTLS maintenance:** each security release is a manual rebuild, and gmp cross-compiles poorly with clang.
+8. **Ordering:** gnustep-gui's movie support and libs-av need FFmpeg, which is why FFmpeg sits in
+   gnustep-support, not the Gershwin repo.
+9. **Menu.app links libdbus unconditionally,** which needs an optional build upstream.
 
 ## Final step: drop FreeBSD's pkg repo file from the Gershwin NextBSD target
 
 The last step of E24, once every row above is provided by a NextBSD package:
 
 1. **gershwin-developer:** `Library/OSSupport/nextbsd.txt` is replaced by the
-   [target list above](#target-nextbsdtxt-nextbsd-packages-only), the six or seven `NextBSD-*` packages, and
-   bootstrap.sh installs them only from the NextBSD repo.
-2. **gershwin-desktop:** `targets/nextbsd/pkglist.txt` switches its X and Mesa lines (`xlibre-minimal`, the input
-   and video drivers, `mesa-dri`, `xdotool`, `xset`, `setxkbmap`, `xinput`) to the same `NextBSD-*` packages.
-   Its image build stops writing or using `FreeBSD.conf`, and no package comes from `pkg.FreeBSD.org`.
+   [target list above](#target-nextbsdtxt-nextbsd-packages-only), and bootstrap.sh (`:134–148`) installs only from the
+   NextBSD repo. Its NextBSD branch must also strip `#` comments from the list.
+2. **gershwin-desktop** (audit 4 has file and line):
+   - `build.sh:139–146` writes `FreeBSD.conf` into the image: delete it.
+   - The chroot's `pkg install git` (`:200`) and the `pkglist.txt` install (`:223`) switch to the NextBSD repo.
+   - The D-Bus setup (`:228–248`) and its plist go (D2).
+   - `pkglist.txt` shrinks to the X packages (`NextBSD-xlibre`, `NextBSD-mesa`): sudo is already in base, and nano
+     becomes pico (or nano is added to contrib).
+   - The repo URLs still name the old `nextbsd-redux` org; update them.
 3. **Check:** a Gershwin-on-NextBSD image has only `NextBSD.conf` in `/usr/local/etc/pkg/repos/`, and
    `pkg info` shows no package from the FreeBSD repo. This is the same rule as the NextBSD base image
    ([nextbsd#545](https://github.com/nextbsd/nextbsd/issues/545)).
 
 These changes live in the Gershwin repos, so they're proposed to those projects. E24 tracks them so the epic
 isn't closed until they land.
-

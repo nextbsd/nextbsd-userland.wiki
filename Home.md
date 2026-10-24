@@ -52,10 +52,15 @@ wiki holds the cross-cutting design that spans components.
   [XLibre & X stack](E23-Audit-3-XLibre-X-Stack) ·
   [prior art & layout](E23-Audit-4-Prior-Art-Layout).
 
-- [E24 GNUstep & Gershwin requirements — direction](E24-GNUstep-Gershwin-Requirements-Direction): epic
-  [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); **direction only, audits pending.** Where each of the
-  `nextbsd.txt` requirements lands (E23 repos, nextbsd-userland, nextbsd-contrib, base, E15, or new
-  `nextbsd-gnustep-support` / `gershwin-nextbsd-support` repos) and which NextBSD package ships it.
+- [E24 GNUstep & Gershwin requirements — plan](E24-GNUstep-Gershwin-Requirements-Direction): epic
+  [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); **plan for review, tickets not filed yet.** Where every
+  `nextbsd.txt` requirement lands (Apple sources in nextbsd-userland, nextbsd-contrib, the E23 repos, new
+  nextbsd-gnustep-support / nextbsd-printing-support / gershwin-nextbsd-support / nextbsd-gnustep), with the
+  NextBSD package for each, and the final step that drops FreeBSD's repo file. Built on four audits:
+  [build model](E24-Audit-1-GNUstep-Build-Model) ·
+  [support libraries](E24-Audit-2-GNUstep-Support-Libraries) ·
+  [Darwin & base candidates](E24-Audit-3-Darwin-And-Base-Candidates) ·
+  [Gershwin libraries & final step](E24-Audit-4-Gershwin-Libraries-And-Final-Step).
 
 ## Related
 
