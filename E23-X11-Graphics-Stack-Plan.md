@@ -1,0 +1,172 @@
+# E23: X11 graphics stack in base — plan
+
+**Status: draft for review. No epic or tickets yet.** Once the maintainer agrees, the epic (provisionally E23)
+and tickets are filed from this page.
+
+Scoped 2026-10-24 against FreeBSD `releng/15.1` (LLVM `llvmorg-19.1.7`, `cd708029e0b2`), Mesa 26.2.5,
+libdrm 2.4.134, libglvnd 1.7.0 and XLibre `xlibre-xserver-25.2.2`.
+
+Audits behind this plan (read-only, 2026-10-24):
+1. [Mesa drivers and LLVM](E23-Audit-1-Mesa-Drivers-LLVM)
+2. [A minimal LLVM](E23-Audit-2-Minimal-LLVM)
+3. [XLibre and the X stack](E23-Audit-3-XLibre-X-Stack)
+4. [Prior art and install layout](E23-Audit-4-Prior-Art-Layout)
+
+## Goal
+
+NextBSD ships a minimal X11 graphics stack **as part of base**, built from **pinned upstream source releases**
+with NextBSD's patches:
+- **no FreeBSD packages, no ports tree and no ports tools;**
+- the LLVM it needs comes from NextBSD's own pinned toolchain.
+
+**Scope** is the minimal set a desktop needs, the equivalent of these FreeBSD packages:
+- the server: `xlibre-minimal`;
+- input drivers: `evdev`, `joystick`, `keyboard`, `mouse`, `synaptics`, `vmmouse`;
+- video drivers: `scfb`, `vesa`;
+- `mesa-dri`;
+- tools: `xdotool`, `xset`, `setxkbmap`, `xinput`.
+
+(Taken from gershwin-desktop `targets/nextbsd/pkglist.txt`, which installs them from FreeBSD packages today.)
+Not all of XLibre.
+
+**Why:**
+- **Size:**
+  - From FreeBSD packages, that set is **2,454 MiB in 87 packages** on amd64; `llvm19` alone is 1,813 MiB.
+  - Built from source into base it is **about 190–260 MiB** (roughly 50–75 MB compressed), estimated in audit 4.
+- **Control:** every version is pinned.
+- **arm64:** `xlibre-minimal` isn't in FreeBSD's arm64 package repo today, so the package route doesn't
+  work there at all.
+- **One stack:** NextBSD's own patches for the Raspberry Pi 5 (today in `nextbsd-ports`) and NVIDIA's GBM
+  needs both get one home.
+
+## Repos (maintainer's layout)
+
+Each repo has one upstream family, builds in one pass against the published output of the one before it, and
+is run by hand, in order ([rebuild policy](https://github.com/nextbsd/nextbsd-userland/wiki/E21-FreeBSD-Module-Kext-Conversion-Plan): no automatic downstream rebuilds).
+
+```
+nextbsd-toolchain   clang/lld + a tiny static LLVM (host + JIT) for llvmpipe, from pinned llvmorg-19.1.7
+        │
+nextbsd-xlibs       libdrm + the X client libraries
+        │
+nextbsd-mesa        Mesa only (+ libglvnd): GLX/EGL/GBM, DRI and Gallium drivers, llvmpipe
+        │
+nextbsd-xlibre      the XLibre server, input/video drivers, input stack, xkb, tools
+```
+
+- **nextbsd-toolchain** is today's `nextbsd-kernel-toolchain`, renamed in
+  [E22](https://github.com/nextbsd/nextbsd-userland/wiki/E22-Source-Split-Direction). It builds the compiler
+  from pinned source here rather than installing an unpinned `clang-19` from apt.llvm.org.
+- **nextbsd-xlibs** sits under both Mesa (GLX needs the X client libraries) and the server. That avoids a
+  cycle between the Mesa and XLibre repos.
+- **nextbsd-ports is retired:** its libdrm and Mesa patches move into nextbsd-xlibs and nextbsd-mesa.
+
+## Ground rules
+
+- **Pinned upstream sources only:** release tarball (or tag archive) plus SHA-256, with a patch series in the
+  repo (`patches/`, provenance noted per patch). Upstream build systems (meson, autotools, CMake) are used
+  as they are, never rewritten as hand-made makefiles: NetBSD did that, and its Mesa has been frozen at 21.3.7
+  since 2022.
+- Cross-built on the Linux runners against the FreeBSD base sysroot, the way nextbsd-contrib builds. Build
+  tools live only in the CI container and never ship.
+- **The only acceptance gate is existing CI passing as-is.** No new tests or markers. Agents open PRs and
+  never merge, and never trigger nextbsd-pkg or the image builds.
+- Identifiers are `org.nextbsd.*`. Prose says "NextBSD".
+
+## Key decisions (defaults unless the maintainer says otherwise)
+
+| # | Decision | Default |
+|---|---|---|
+| D1 | How nextbsd-toolchain builds LLVM | **CMake build of upstream `llvmorg-19.1.7`**, the exact revision FreeBSD 15.1 imported. **Open: awaiting the maintainer's confirmation.** One build gives clang/lld (replacing apt's unpinned `clang-19`) and the tiny LLVM. The alternative, FreeBSD's `make.py --bootstrap-toolchain`, is marked "experimental and not recommended" on Linux, and can't produce the tiny LLVM because FreeBSD strips LLVM's CMake files. FreeBSD's two local LLVM patches (objcopy, PowerPC) are applied if needed |
+| D2 | LLVM pin | **19** (decided): `llvmorg-19.1.7` while NextBSD stays on `releng/15.1`. Newer clang comes later via nextbsd-toolchain as source |
+| D3 | Shared or static LLVM | **Static, linked into Mesa's `libgallium`** (as XQuartz and NetBSD do). No `libLLVM.so` ships. Host target only, components `core bitwriter engine executionengine mcjit mcdisassembler scalaropts transformutils instcombine native`. A shared library (as OpenBSD does) only if a second Mesa library needs LLVM (lavapipe, phase 2) |
+| D4 | Install prefix | **Decided: `/usr/X11`**, Apple's location when X shipped with the OS. `/usr/local` collides with FreeBSD packages. Upstream sonames are kept (`libX11.so.6`, `libGL.so.1`, `libdrm.so.2`). `/usr/X11/lib` comes before `/usr/local/lib` in ldconfig hints. Mesa's DRI, GBM and GLVND paths are absolute, so a FreeBSD Mesa in `/usr/local` can't mix in. Fonts, if any, go in `/System/Library/Fonts`; launchd jobs are `org.nextbsd.*` |
+| D5 | Versions | Mesa **26.2.5**, moving to 26.3.x around 26.3.1 (26.2 ends with 26.2.7 on 2026-11-11). libdrm **2.4.134**, libglvnd **1.7.0**, XLibre **`xlibre-xserver-25.2.2`** (fallback 25.1.9, what FreeBSD runs today). Drivers at their 25.0.x tags |
+| D6 | Mesa drivers, phase 1 | **amd64:** `iris`, `crocus`, `radeonsi` (ACO, `-Damd-use-llvm=false`), `r600`, `virgl`, `llvmpipe`, `softpipe`. **arm64:** `v3d`, `vc4`, `virgl`, `llvmpipe`, `softpipe`. Config: `-Dplatforms=x11 -Dglx=dri -Degl=enabled -Dgbm=enabled -Dglvnd=enabled`. No nouveau (drm-kmod has no kernel driver). Vulkan (anv, radv, v3dv), lavapipe and zink are phase 2 |
+| D7 | Intel's build-time compiler needs | iris and crocus need clang, SPIRV-LLVM-Translator 19.1.x and SPIRV-Tools **on the build host** to compile Intel's internal shaders (`mesa_clc`). Nothing ships. nextbsd-toolchain provides them at the same 19.1.7 pin. If that slips, phase 1 can drop iris and crocus and Intel falls back to llvmpipe |
+| D8 | radeonsi and the AMDGPU LLVM component | meson still demands LLVM's `amdgpu` component even with ACO. **Default: a one-line meson patch** (in nextbsd-mesa's `patches/`) rather than building the AMDGPU target |
+| D9 | XLibre build options | **modesetting with glamor on** (it needs Mesa's GBM); `scfb` and `vesa` kept as unaccelerated fallbacks. `vesa` and `vmmouse` are amd64 only |
+| D10 | Input | `libinput` is required (the Mouse settings use libinput properties), so a `libudev` provider is too. **Phase 1: ship `libudev-devd` 0.7.0 unmodified**; devices are seen when X starts, as today. **Later: hotplug through IOKit** (nextbsd#482), either a relay daemon or an IOKit-native libudev in nextbsd-userland. Also `mtdev`, `libevdev`, `libinput` (libwacom and lua off), and a `kern.evdev.rcpt_mask` policy |
+| D11 | FreeBSD patches from ports | Allowed as patch files with provenance: 8 for the server, the mouse, keyboard and synaptics driver patches, and the nextbsd-ports libdrm/Mesa patches (platform bus, meson OS name, three v3d, Intel userptr fallback, `CLOCK_BOOTTIME`, RenderDoc header). The PowerPC, panfrost and Wayland ones are dropped. Each is offered upstream to X11Libre or Mesa where it makes sense |
+| D12 | The `nextbsd` OS name | meson cross files declare `system = 'freebsd'`, so Mesa's and libglvnd's FreeBSD paths apply. To be confirmed in P1 |
+| D13 | Packaging | One package per repo: `NextBSD-xlibs`, `NextBSD-mesa`, `NextBSD-xlibre`. **Open:** whether `NextBSD-everything` includes them. Including X brings back the image-size and live-ISO memory concerns that removed it before |
+| D14 | pkg must see base as providing the stack | Otherwise any X program from a user-added FreeBSD repo installs a second stack (`libX11`, `mesa-libs`, `llvm19`) into `/usr/local`. Needs a design in nextbsd-pkg (e.g. `NextBSD-*` packages declaring `provides` for the shared libraries) |
+| D15 | NVIDIA | The NVIDIA bundle stops carrying `libgbm.so.1` and depends on `NextBSD-mesa`. The GBM backend path includes NVIDIA's backend location, NVIDIA's EGL vendor JSON goes in a GLVND search directory, and `nvidia-activate.sh` targets `/usr/X11` instead of `/usr/local`. This unblocks [nextbsd#547](https://github.com/nextbsd/nextbsd/issues/547) |
+
+## Phases
+
+### P0 — toolchain (nextbsd-kernel-toolchain, later nextbsd-toolchain)
+1. Build upstream `llvmorg-19.1.7` with CMake in the toolchain image: clang and lld as the cross compiler
+   (replacing apt's unpinned `clang-19`), plus the host build tools Mesa needs (clang for `mesa_clc`;
+   SPIRV-LLVM-Translator 19.1.x and SPIRV-Tools at matching pins).
+2. Build the tiny static LLVM (D3) for amd64 and arm64 against the FreeBSD base sysroot, as a job after
+   that sysroot is published. Publish the static libraries and headers plus a generated `llvm-config` (or
+   Mesa binary-wrap description) for nextbsd-mesa to consume. Don't use LLVM's own cross-built
+   `llvm-config`, which reports the Linux build.
+3. Add the meson/cmake/autotools/pkgconf/util-macros build tools to the image.
+
+### P1 — nextbsd-xlibs
+4. Create the repo: a `build-xlibs.sh` modelled on nextbsd-contrib's `build-contrib.sh`, with `sources.lock`
+   (URL, version, SHA-256 per component), `patches/`, the meson cross files (D12) and autotools `--host`
+   builds.
+5. libdrm 2.4.134 with the nextbsd-ports patches. **Fix the render-node assignment bug** found by audit 1:
+   the patch gives `renderD128` to the display device instead of v3d, which is masked today only because the
+   Pi 5 has one render node.
+6. The X client libraries in build order (audit 3), plus `libXtst`, `libXinerama`, `libxkbcommon` and
+   `libXmu`/`libXt`/`libSM`/`libICE` for the tools.
+
+### P2 — nextbsd-mesa
+7. libglvnd 1.7.0 and Mesa 26.2.5 with D6–D8 and the nextbsd-ports Mesa patches, linked statically against
+   P0's LLVM, installed to `/usr/X11` (D4).
+8. Check both arches: software GL (`softpipe`, `llvmpipe`) and the KMS drivers' DRI modules build. CI covers
+   the build only; hardware checks are manual.
+
+### P3 — nextbsd-xlibre
+9. Server-support libraries (incl. `epoll-shim`, `pixman`, `libepoxy`, `libxcvt`), xkb data and `xkbcomp`.
+10. The input stack (D10): `libudev-devd`, `mtdev`, `libevdev`, `libinput`.
+11. The XLibre server 25.2.2 (modesetting + glamor, D9) with the FreeBSD server patches (D11).
+12. Drivers: input `libinput`, `evdev`, `joystick`, `keyboard`, `mouse`, `synaptics`, `vmmouse` (amd64);
+    video `scfb`, `vesa` (amd64). Each driver is an `autoreconf` build of its 25.0.x tag.
+13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, `xdotool`.
+
+### P4 — packaging and integration
+14. nextbsd-pkg packages `NextBSD-xlibs`, `NextBSD-mesa` and `NextBSD-xlibre` per arch (D13), and solves D14.
+15. ldconfig hints and paths for `/usr/X11` in nextbsd-overlays (or the packages), plus the evdev sysctl
+    policy.
+16. Decide D13's `NextBSD-everything` question with measured sizes.
+
+### P5 — NVIDIA (unblocks nextbsd#547)
+17. The NVIDIA repo drops its bundled `libgbm.so.1` and depends on `NextBSD-mesa`. Apply D15's paths, then
+    resume the NVIDIA split ([E21](https://github.com/nextbsd/nextbsd-userland/wiki/E21-FreeBSD-Module-Kext-Conversion-Plan) N1–N4).
+
+### P6 — retire nextbsd-ports
+18. Once P1 and P2 carry its patches, archive `nextbsd-ports`. The E22 table marks it TBD today.
+
+### Later (phase 2)
+- Vulkan (anv, radv, v3dv) with the Vulkan loader and glslang; lavapipe and zink. These may justify a
+  shared `libLLVM` (D3).
+- Input hotplug through IOKit (D10, nextbsd#482).
+- Mesa 26.3.x.
+
+## Risks
+
+1. **Input hotplug:** `libudev-devd` takes hotplug from `devd`, which NextBSD removed. Phase 1 only sees
+   devices at X start. Doing it properly needs new NextBSD code.
+2. **The `nextbsd` OS name** may break meson checks in Mesa and libglvnd (and their FreeBSD-only assembly
+   and thread-storage choices) if the cross-file workaround (D12) doesn't hold.
+3. **Intel needs clang and SPIR-V tools at build time** (D7), which ties nextbsd-mesa's build to P0's tools.
+4. **About 30 autotools cross-builds**, against 5 components in nextbsd-contrib today.
+5. **Duplicate stacks:** without D14, user-installed X programs bring a second `libX11` and `mesa-libs` into
+   `/usr/local`, and the hard-coded `/usr/local/bin/X` and NVIDIA module links must move to `/usr/X11`.
+6. **LLVM version drift:** FreeBSD `stable/15` is on LLVM 21. Staying on `releng/15.1` keeps 19 (D2); a later
+   move must bump the toolchain and Mesa together.
+7. **The static LLVM link and virgl 3D on the NextBSD virtio-gpu kext** are untested, and the sizes and build
+   times are estimates.
+
+## Not doing
+
+- FreeBSD packages, the ports tree or ports tools as build input. The ports Makefiles are read only as a
+  reference.
+- All of XLibre. Only the minimal set above.
+- Hand-written makefiles in place of upstream build systems.
+- LLVM 21, or apt-provided compilers.

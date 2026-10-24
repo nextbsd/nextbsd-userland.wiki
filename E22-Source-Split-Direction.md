@@ -26,7 +26,10 @@ Every repo in the `nextbsd` org, as of 2026-10-24. "Pending" marks something not
 | **nextbsd** | Meta repo: issues and epics, the board, the wiki, `build.sh` (IMG and ISO assembly) | The same; `build.sh` fetches the renamed graphics kexts and the new FreeBSD kexts | **Updated** (E21): new fetch sources |
 | **nextbsd-overlays** | Seed-once, admin-owned config (`/etc`, the loader fragment) | The same | Unchanged |
 | **nextbsd-ci** | Shared CI: the QEMU/expect boot harness, the marker manifest, reusable boot-test actions | The same | Unchanged |
-| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | TBD | TBD |
+| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | — | **Retired** ([E23](E23-X11-Graphics-Stack-Plan)): its patches move into nextbsd-xlibs and nextbsd-mesa |
+| **nextbsd-xlibs** | Doesn't exist | libdrm and the X client libraries, from pinned upstream source, in `/usr/X11` | **New** ([E23](E23-X11-Graphics-Stack-Plan)) |
+| **nextbsd-mesa** | Doesn't exist | Mesa (+ libglvnd) from pinned upstream source, in `/usr/X11`, with llvmpipe linked against nextbsd-toolchain's tiny LLVM | **New** ([E23](E23-X11-Graphics-Stack-Plan)) |
+| **nextbsd-xlibre** | Doesn't exist | The minimal XLibre server, input and video drivers, input stack, xkb and tools, in `/usr/X11` | **New** ([E23](E23-X11-Graphics-Stack-Plan)) |
 | **nextbsd.github.io** | The website | The same | Unchanged |
 
 ## Goal
