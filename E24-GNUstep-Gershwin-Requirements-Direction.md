@@ -42,7 +42,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
 | **nextbsd-contrib** | `curl`, `wget` | `NextBSD-contrib` | New additions |
 | **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
-| **nextbsd-gershwin-support** (new) | Libraries only the Gershwin desktop needs: D-Bus, speech, remote desktop, media | `NextBSD-gershwin-support` | New repo |
+| **nextbsd-gershwin-support** (new) | Libraries only the Gershwin desktop needs: speech, remote desktop, media | `NextBSD-gershwin-support` | New repo |
 | **E15 filesystems** ([#471](https://github.com/nextbsd/nextbsd/issues/471)) | `squashfs-tools-ng`, squashfuse | to decide in E15 | Moved to E15 |
 | **nextbsd-toolchain** | The compiler and build tools, **only if** GNUstep is built on the machine (Q1) | `NextBSD-toolchain` (only if Q1 says so) | Decision pending |
 
@@ -72,7 +72,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 20 | `freeglut` | **Confirm a consumer first**; it pulls in a second GL stack today. Drop if unused | nextbsd-gnustep-support (if kept) | `NextBSD-gnustep-support` |
 | 21 | `giflib` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 22 | `libao` | Keep (sound) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
-| 23 | `dbus` | Keep (desktop services) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
+| 23 | `dbus` | **Remove (unwanted).** NextBSD already has the Darwin equivalents: Mach/XPC, launchd and notifyd for system services and notifications, and **GNUstep Distributed Objects** for GNUstep/Gershwin IPC. Whatever Gershwin uses D-Bus for moves to those | — | — |
 | 24 | `libxcb` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 25 | `xcb-util-cursor` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 26 | `xcb-util` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
@@ -96,13 +96,28 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 44 | `pkgconf` | Added by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
 
 **Totals:**
-- 3 removed (ImageMagick7, also dropped upstream in gershwin-developer#79; openssl and icu because base has them);
+- 4 removed:
+  - ImageMagick7, also dropped upstream in gershwin-developer#79;
+  - dbus, unwanted (see "Not wanted" below);
+  - openssl and icu, because base has them;
 - 10 moved to E23;
 - 2 moved to E15;
 - 2 to nextbsd-contrib, 1 to nextbsd-userland;
 - 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
-- 5 to nextbsd-gershwin-support;
+- 4 to nextbsd-gershwin-support;
 - 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
+
+## Not wanted: D-Bus and Avahi
+
+NextBSD doesn't ship **D-Bus** or **Avahi**. It already has the Darwin mechanisms they would duplicate:
+
+| Not wanted | Use instead (already in NextBSD) |
+|---|---|
+| **D-Bus** (row 23) | **GNUstep Distributed Objects** for GNUstep/Gershwin inter-process communication; **Mach/XPC and launchd** for system services and on-demand activation; **notifyd** (`notify(3)`) for system-wide notifications |
+| **Avahi** (not in `nextbsd.txt`, but often pulled in by GNUstep or desktop builds) | **mDNSResponder**: Apple's Bonjour, already NextBSD's mDNS/DNS-SD daemon with the full `dns_sd` API. GNUstep must be built against mDNSResponder's `dns_sd`, never Avahi. A GNUstep built against Avahi on a system whose Bonjour is mDNSResponder has crashed before ([nextbsd#298](https://github.com/nextbsd/nextbsd/issues/298)) |
+
+Wherever Gershwin uses D-Bus today (the audits identify it), that use moves to the mechanisms above rather than
+NextBSD shipping D-Bus. Any build option that pulls D-Bus or Avahi in is turned off.
 
 ## Questions for the audits
 
@@ -135,7 +150,7 @@ NextBSD-xlibs             # libdrm + X client libraries (libxcb, xcb-util*, libX
 NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpipe
 NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
 NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
-NextBSD-gershwin-support  # dbus, flite, libvncserver, freerdp, ffmpeg
+NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg
 NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
 ```
 
