@@ -1,6 +1,6 @@
 # E24 audit 2: the `nextbsd-gnustep-support` libraries, ICU (Q2), TLS (Q3), pixman (Q5) and freeglut
 
-> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `gershwin-nextbsd-support` (applied here) and xdotool moved into it.
+> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `nextbsd-gershwin-support` (applied here) and xdotool moved into it.
 
 Epic: nextbsd/nextbsd#574. Direction page: `E24-GNUstep-Gershwin-Requirements-Direction`. Read-only audit, 2026-10-24.
 
@@ -142,7 +142,7 @@ tier 3               cairo (pixman, freetype, fontconfig, X11/Xext/Xrender/xcb* 
 ```
 nextbsd-toolchain ─► nextbsd-xlibs ─┬─► nextbsd-mesa ─► nextbsd-xlibre
                                      │        └─► (libGLU, recommended here, §6)
-                                     └─► nextbsd-gnustep-support ─► gershwin-nextbsd-support ─► GNUstep/Gershwin
+                                     └─► nextbsd-gnustep-support ─► nextbsd-gershwin-support ─► GNUstep/Gershwin
 ```
 
 - **nextbsd-gnustep-support needs only nextbsd-xlibs** (for cairo), and only if pixman moves there.
@@ -150,7 +150,7 @@ nextbsd-toolchain ─► nextbsd-xlibs ─┬─► nextbsd-mesa ─► nextbsd-
   - It doesn't need nextbsd-xlibre.
   - Tiers 0–2 could even build before xlibs.
 - **GNUstep itself** (libs-back) additionally needs Mesa's `libGL` for its GLX check (`configure.ac:374` `AC_CHECK_LIB(GL, glXMakeContextCurrent)`) [V]. So the GNUstep build, not this repo, comes after nextbsd-mesa.
-- **gershwin-nextbsd-support** should build after this repo: ffmpeg, freerdp and libvncserver can use its jpeg, png and libxml2 [I; another audit's scope].
+- **nextbsd-gershwin-support** should build after this repo: ffmpeg, freerdp and libvncserver can use its jpeg, png and libxml2 [I; another audit's scope].
 
 ---
 
@@ -272,7 +272,7 @@ Configure line:
 - The flags are from 3.8.13's `configure.ac` and `m4/hooks.m4` [V]. The exact spelling of `--disable-tools` and `--disable-manpages` should be checked against `./configure --help` [I].
 - **Trust store:** `--with-default-trust-store-dir=/etc/ssl/certs` points at the hashed directory that base `certctl` maintains [I]. `/usr/share/certs/trusted/*.pem` ships in base [V]; `/etc/ssl` itself is created at install time. Using it gives NSURLConnection (GnuTLS) and NSURLSession/curl (OpenSSL) the same CA set.
 - **No `libgnutls-openssl`:** it's off so there's no OpenSSL-lookalike API next to the real one.
-- **Don't spread GnuTLS:** base OpenSSL stays the TLS for curl, wget and everything else. gershwin-nextbsd-support's freerdp, libvncserver and ffmpeg should use OpenSSL, not GnuTLS [I; that audit's call].
+- **Don't spread GnuTLS:** base OpenSSL stays the TLS for curl, wget and everything else. nextbsd-gershwin-support's freerdp, libvncserver and ffmpeg should use OpenSSL, not GnuTLS [I; that audit's call].
 - **An OpenSSL backend for GSTLS** is the long-term option if two TLS stacks become a burden. It's worth raising upstream in GNUstep, not doing in E24.
 
 ---
@@ -356,7 +356,7 @@ The fallback is nextbsd-gnustep-support, but that would make this repo depend on
    - libsndfile's is 1.2.2 (2023);
    - libxslt has had one release since 2025-03; its last commit (2026-08) only removed its former maintainer from AUTHORS [V].
    - Expect to carry patches in `patches/`, with provenance. FreeBSD port patches can be read as reference.
-7. **Repo boundary:** lcms2 and sqlite3 are **Gershwin-only** [V]. libao is shared by gnustep-gui and Gershwin's Player. Moving lcms2 and sqlite3 to gershwin-nextbsd-support is cleaner.
+7. **Repo boundary:** lcms2 and sqlite3 are **Gershwin-only** [V]. libao is shared by gnustep-gui and Gershwin's Player. Moving lcms2 and sqlite3 to nextbsd-gershwin-support is cleaner.
    - sqlite3 is also a Q4 candidate (Apple's SQLite), and libxml2 and libffi are Q4 candidates too.
    - If Q4 moves any of them to nextbsd-userland, this repo's tier 0 shrinks, but nothing else changes.
 8. **portaudio drop:** confirm with the Gershwin maintainers. Phone/baresip lists portaudio as a possible audio driver name [V]. If baresip is ever packaged, its portaudio module would need it back. OSS works without it.

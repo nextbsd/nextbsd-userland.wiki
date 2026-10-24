@@ -1,12 +1,12 @@
 # E24 Audit 4: Gershwin-only libraries, Q6 (size), squashfs, and the final step (no FreeBSD repo file)
 
-> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `gershwin-nextbsd-support` (applied here) and xdotool moved into it.
+> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `nextbsd-gershwin-support` (applied here) and xdotool moved into it.
 
 Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). Direction page:
 [E24 GNUstep & Gershwin requirements](https://github.com/nextbsd/nextbsd-userland/wiki/E24-GNUstep-Gershwin-Requirements-Direction).
 Audit date: 2026-10-24.
 
-**Scope.** This audit covers the five libraries the direction page plans for the new `gershwin-nextbsd-support` repo
+**Scope.** This audit covers the five libraries the direction page plans for the new `nextbsd-gershwin-support` repo
 (`dbus`, `flite`, `libvncserver`, `freerdp`, `ffmpeg`), Q6 (size), the squashfs rows that move to E15, and the last
 step of E24: the Gershwin NextBSD target stops using FreeBSD's pkg repo file.
 
@@ -49,7 +49,7 @@ arm64, so expect ±15% on ELF amd64/arm64) **[E]**, or from estimates where mark
 **Consequence for the repo split (Q5) [V/I].** Only `freerdp` and `libvncserver` are truly Gershwin-only, and both
 consumers are disabled upstream. `flite` and `ffmpeg` are found by **libs-gui's** and **libs-av's** builds, so they
 must exist before GNUstep is built, and they belong in `nextbsd-gnustep-support`. `dbus` is removed. So
-**`gershwin-nextbsd-support` has no first-phase content.** I recommend not creating it until RemoteDesktop comes back
+**`nextbsd-gershwin-support` has no first-phase content.** I recommend not creating it until RemoteDesktop comes back
 (then it holds `libvncserver` + `freerdp` + `epoll-shim`), or folding those two into `nextbsd-gnustep-support` and
 keeping one support repo.
 
@@ -117,7 +117,7 @@ binaries, the other five voices, the indic/grapheme lexicons and the static arch
 alone is 4.0 MiB) **vs 60.2 MiB** for FreeBSD's `flite` (all voices + static libraries) **[V catalogue / E for ELF]**.
 
 **Boundary:** libs-gui finds flite at configure time, so flite must be built **before GNUstep**. It belongs in
-`nextbsd-gnustep-support`, not `gershwin-nextbsd-support`.
+`nextbsd-gnustep-support`, not `nextbsd-gershwin-support`.
 
 ### 1.4 libvncserver: defer (no built consumer)
 
@@ -466,7 +466,7 @@ Everything else in `nextbsd.txt` and `pkglist.txt` already has a planned home: E
 6. **Licences:** an LGPL FFmpeg with base OpenSSL should be fine (check `configure` at the pin). flite is BSD-like.
    libvncserver is GPL-2.0, which matters only if it's shipped linked into GNUstep-licensed apps (fine for GPL/LGPL
    apps; flag it for the NextBSD licence audit). FreeRDP is Apache-2.0.
-7. **The repo split (Q5):** this audit recommends no `gershwin-nextbsd-support` in phase one. If the maintainer keeps
+7. **The repo split (Q5):** this audit recommends no `nextbsd-gershwin-support` in phase one. If the maintainer keeps
    the repo anyway, it still has to build **before** GNUstep (flite and FFmpeg are configure-time inputs to
    libs-gui/libs-av), which defeats the split.
 8. **RemoteDesktop/BhyveAssistant revival** needs a FreeRDP 3 port and a decision on bhyve; neither is NextBSD's to

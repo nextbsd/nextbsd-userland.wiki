@@ -1,6 +1,6 @@
 # E24 audit 1: the GNUstep build model (Q1 and Q7)
 
-> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `gershwin-nextbsd-support` (applied here) and xdotool moved into it.
+> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `nextbsd-gershwin-support` (applied here) and xdotool moved into it.
 
 Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574). Direction page:
 [E24 GNUstep & Gershwin requirements](https://github.com/nextbsd/nextbsd-userland/wiki/E24-GNUstep-Gershwin-Requirements-Direction).
@@ -315,7 +315,7 @@ Feasibility, per component:
 | libs-corebase | autoconf | Same pattern (tools-android has `40-gnustep-corebase.sh`) |
 | gnustep-gui | autoconf. `make_services` is skipped when cross (`Tools/GNUmakefile:50-54`). **Its bundles run `plmerge`** | Host `plmerge` |
 | gnustep-back | autoconf, pkg-config. Its backend bundle runs `plmerge` | Host `plmerge`; a pkg-config wrapper with `PKG_CONFIG_SYSROOT_DIR` |
-| libs-av | gnustep-make with pkg-config ffmpeg | Needs ffmpeg in the sysroot (gershwin-nextbsd-support) |
+| libs-av | gnustep-make with pkg-config ffmpeg | Needs ffmpeg in the sysroot (nextbsd-gershwin-support) |
 
 **The build-time tools problem:**
 - gnustep-make calls `plmerge` by name on every app, bundle and framework (§1.4). For bundles and
@@ -342,7 +342,7 @@ Feasibility, per component:
 **Sysroot and build order:**
 - The sysroot is compat base + nextbsd-userland (dispatch headers, `libdns_sd`, ICU, CUPS) + nextbsd-xlibs +
   nextbsd-mesa + nextbsd-gnustep-support.
-- If libs-gui movie support and libs-av are kept, it also needs **gershwin-nextbsd-support (ffmpeg)**.
+- If libs-gui movie support and libs-av are kept, it also needs **nextbsd-gershwin-support (ffmpeg)**.
 - So nextbsd-gnustep builds last, or libs-gui is built `--disable-movie` and libs-av stays with Gershwin.
 
 **Size:** the FreeBSD packages are gnustep-base 10.5, gnustep-gui 26.3, gnustep-back 1.0, gnustep-make 0.9,
@@ -546,7 +546,7 @@ stack moves to `/usr/X11` and `/usr`.
 6. **Hidden dependencies.** libsndfile (only through portaudio), libiconv (terminal), git, perl and robin-map
    are not on the direction page. libXt, libXcomposite and portaudio have no consumer in the sources:
    confirm each before building.
-7. **Build-order cycles.** libs-gui (movie) and libs-av need ffmpeg from gershwin-nextbsd-support. libs-av
+7. **Build-order cycles.** libs-gui (movie) and libs-av need ffmpeg from nextbsd-gershwin-support. libs-av
    and Gershwin's apps are also Gershwin territory. Open: build nextbsd-gnustep after gershwin-support, or
    disable movie support and leave libs-av to Gershwin.
 8. **The toolchain package is a Canadian cross** (built on Linux, running on FreeBSD), which E23 #10 doesn't

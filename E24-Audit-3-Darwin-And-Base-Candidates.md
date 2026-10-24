@@ -1,6 +1,6 @@
 # E24 audit 03: Darwin-source candidates (Q4) and the base, userland and contrib items
 
-> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `gershwin-nextbsd-support` (applied here) and xdotool moved into it.
+> Audit for the [E24 GNUstep & Gershwin requirements plan](E24-GNUstep-Gershwin-Requirements-Direction), 2026-10-24. Read-only research; nothing was changed or triggered. Written before two later decisions: the Gershwin-only repo was renamed `nextbsd-gershwin-support` (applied here) and xdotool moved into it.
 
 Epic: [nextbsd/nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574).
 Direction page: [E24-GNUstep-Gershwin-Requirements-Direction](https://github.com/nextbsd/nextbsd-userland/wiki/E24-GNUstep-Gershwin-Requirements-Direction).
