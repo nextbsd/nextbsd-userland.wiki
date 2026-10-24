@@ -123,3 +123,20 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
    - Whether pixman moves from nextbsd-xlibre to nextbsd-xlibs, so cairo doesn't depend on the server repo.
 6. **Size.** Trim ffmpeg and freerdp to what the desktop uses.
 7. **Install prefix** for the support libraries: E23 uses `/usr/X11` for the X stack.
+
+## Final step: drop FreeBSD's pkg repo file from the Gershwin NextBSD target
+
+The last step of E24, once every row above is provided by a NextBSD package:
+
+1. **gershwin-developer:** the NextBSD bootstrap (`Library/OSSupport/nextbsd.txt` and bootstrap.sh) installs only
+   from the NextBSD repo. Requirements already in base are removed from the list, and the rest map to the
+   NextBSD packages in the table above.
+2. **gershwin-desktop:** the `targets/nextbsd` image build and `pkglist.txt` stop writing or using
+   `FreeBSD.conf`, and no package comes from `pkg.FreeBSD.org`.
+3. **Check:** a Gershwin-on-NextBSD image has only `NextBSD.conf` in `/usr/local/etc/pkg/repos/`, and
+   `pkg info` shows no package from the FreeBSD repo. This is the same rule as the NextBSD base image
+   ([nextbsd#545](https://github.com/nextbsd/nextbsd/issues/545)).
+
+These changes live in the Gershwin repos, so they're proposed to those projects. E24 tracks them so the epic
+isn't closed until they land.
+
