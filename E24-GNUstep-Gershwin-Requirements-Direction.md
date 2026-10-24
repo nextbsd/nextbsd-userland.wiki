@@ -63,7 +63,8 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 |---|---|---|---|
 | **nextbsd-xlibs** | X client libraries GNUstep needs: `libxcb`, `xcb-util*`, `libXt`, `libXrandr`, `libXcomposite`, `libXft` (+ freetype, fontconfig) | `NextBSD-xlibs` | Planned in E23 ([#564](https://github.com/nextbsd/nextbsd/issues/564)) |
 | **nextbsd-xlibre** | X tools: `xrandr`, `xdotool` | `NextBSD-xlibre` | Planned in E23 ([#570](https://github.com/nextbsd/nextbsd/issues/570)) |
-| **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, ICU 74), Apple's CUPS | `NextBSD-userland` | ICU exists; CUPS new |
+| **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, **ICU 76.1**), plus `launch_activate_socket()` in liblaunch for CUPS | `NextBSD-userland` | ICU exists |
+| **nextbsd-cups** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-cups` | New repo |
 | **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
 | **nextbsd-contrib** | `curl`, `wget` | `NextBSD-contrib` | New additions |
 | **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
@@ -85,7 +86,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 8 | `libxslt` | Keep | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 9 | `gnutls` | Keep for gnustep-base's TLS, with its dependencies (nettle, libtasn1, p11-kit, gmp); or base OpenSSL (Q3) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 10 | `libffi` | Keep (or Apple's `libffi`, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
-| 11 | `icu` | **Already in base**: ICU 74 from `swift-foundation-icu`. Needs the standard names for GNUstep (Q2) | nextbsd-userland | `NextBSD-userland` |
+| 11 | `icu` | **Already in base**: ICU 76.1 from `swift-foundation-icu`. Needs the standard names for GNUstep (Q2) | nextbsd-userland | `NextBSD-userland` |
 | 12 | `cairo` | Keep. Needs pixman: E23 builds pixman in nextbsd-xlibre ([#566](https://github.com/nextbsd/nextbsd/issues/566)); move it to nextbsd-xlibs if GNUstep's libraries mustn't depend on the server repo (Q5) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 13 | `libXft` | Moved to E23 (needs freetype, fontconfig) | nextbsd-xlibs | `NextBSD-xlibs` |
 | 14 | `flite` | Keep (speech) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
@@ -106,7 +107,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 29 | `libXrandr` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 30 | `wget` | Keep | nextbsd-contrib | `NextBSD-contrib` |
 | 31 | `curl` | Keep (or Apple's `curl`, Q4) | nextbsd-contrib | `NextBSD-contrib` |
-| 32 | `cups` | **Apple's CUPS** (Darwin pattern) | nextbsd-userland | `NextBSD-userland` |
+| 32 | `cups` | **Removed from the list.** Apple's CUPS (`cups-522.4`, CUPS 2.3.4) is vendored instead, in its own repo. TLS: Apple's CUPS supports only Apple TLS or GnuTLS, so it builds after nextbsd-gnustep-support. NextBSD's launchd needs `launch_activate_socket()` (nextbsd-userland) | **nextbsd-cups** (new) | `NextBSD-cups` |
 | 33 | `libXcomposite` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 34 | `squashfs-tools-ng` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
 | 35 | `fusefs-squashfuse` | Moved to E15 filesystems | to decide in E15 | to decide in E15 |
@@ -127,7 +128,8 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
   - openssl and icu, because base has them;
 - 10 moved to E23;
 - 2 moved to E15;
-- 2 to nextbsd-contrib, 1 to nextbsd-userland;
+- 2 to nextbsd-contrib;
+- 1 (cups) to a new **nextbsd-cups**, vendoring Apple's CUPS;
 - 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
 - 4 to nextbsd-gershwin-support;
 - 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
@@ -169,7 +171,7 @@ NextBSD shipping D-Bus. Any build option that pulls D-Bus or Avahi in is turned 
 ## Target `nextbsd.txt`: NextBSD packages only
 
 Once the repos above publish, Gershwin's `Library/OSSupport/nextbsd.txt` shrinks from 44 FreeBSD packages to
-**5 NextBSD packages, or 6 if GNUstep is built on the machine (Q1)**:
+**6 NextBSD packages, or 7 if GNUstep is built on the machine (Q1)**:
 
 ```
 # Gershwin on NextBSD: NextBSD packages only (from the NextBSD repo; no FreeBSD repo)
@@ -178,11 +180,12 @@ NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpi
 NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
 NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
 NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg
+NextBSD-cups              # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
 NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
 ```
 
 **Not listed, because they come with the base system** (`NextBSD-everything`):
-- `NextBSD-userland`: ICU (`swift-foundation-icu`), Apple's CUPS;
+- `NextBSD-userland`: ICU (`swift-foundation-icu`);
 - `NextBSD-freebsd-compat`: OpenSSL;
 - `NextBSD-contrib`: curl, wget.
 
@@ -197,7 +200,7 @@ NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 
 The last step of E24, once every row above is provided by a NextBSD package:
 
 1. **gershwin-developer:** `Library/OSSupport/nextbsd.txt` is replaced by the
-   [target list above](#target-nextbsdtxt-nextbsd-packages-only), the five or six `NextBSD-*` packages, and
+   [target list above](#target-nextbsdtxt-nextbsd-packages-only), the six or seven `NextBSD-*` packages, and
    bootstrap.sh installs them only from the NextBSD repo.
 2. **gershwin-desktop:** `targets/nextbsd/pkglist.txt` switches its X and Mesa lines (`xlibre-minimal`, the input
    and video drivers, `mesa-dri`, `xdotool`, `xset`, `setxkbmap`, `xinput`) to the same `NextBSD-*` packages.
