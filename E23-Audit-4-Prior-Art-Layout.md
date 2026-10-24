@@ -1,6 +1,6 @@
 # Audit 04: prior art, install layout, size, and repo-plan fit for `nextbsd-xlibre`
 
-> Audit for the [E23 X11 graphics stack in base plan](E23-X11-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
+> Audit for the [E23 Display server & graphics stack plan](E23-Display-Server-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
 
 **Angle:** how other systems ship X and Mesa built from pinned source, where NextBSD should
 install them, how big the base set will be, and where the repo fits in the E22 plan.

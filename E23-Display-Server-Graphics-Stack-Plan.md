@@ -1,4 +1,4 @@
-# E23: X11 graphics stack in base — plan
+# E23: Display server & graphics stack — plan
 
 **Status: draft for review. No epic or tickets yet.** Once the maintainer agrees, the epic (provisionally E23)
 and tickets are filed from this page.

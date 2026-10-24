@@ -1,6 +1,6 @@
 # Audit 01: Mesa drivers, features and LLVM needs for `nextbsd-xlibre`
 
-> Audit for the [E23 X11 graphics stack in base plan](E23-X11-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
+> Audit for the [E23 Display server & graphics stack plan](E23-Display-Server-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
 
 Angle: which Mesa drivers and features NextBSD needs, and which of them need LLVM.
 Date: 2026-10-23. Read-only audit. Everything below was checked against source

@@ -1,6 +1,6 @@
 # Audit 03: XLibre and the X11 stack below the desktop, and how to cross-build it
 
-> Audit for the [E23 X11 graphics stack in base plan](E23-X11-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
+> Audit for the [E23 Display server & graphics stack plan](E23-Display-Server-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
 
 *Angle: the X server, drivers, the libraries and data under them, the input stack, and how to cross-build all of it the way NextBSD builds `nextbsd-contrib`. The Mesa driver matrix, the LLVM build and prior art/layout are covered by other audits. Here Mesa shows up only as a dependency boundary.*
 

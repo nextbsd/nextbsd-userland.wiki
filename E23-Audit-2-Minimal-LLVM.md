@@ -1,6 +1,6 @@
 # Audit 02: a minimal shared `libLLVM` for Mesa on NextBSD
 
-> Audit for the [E23 X11 graphics stack in base plan](E23-X11-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
+> Audit for the [E23 Display server & graphics stack plan](E23-Display-Server-Graphics-Stack-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
 
 Angle: how to give Mesa (llvmpipe, maybe radeonsi) the LLVM it needs as a small shared `libLLVM` in the NextBSD base set, built from the same LLVM source and version as FreeBSD 15.1's base, instead of the FreeBSD `llvm19` package (about 1.8 GB; nextbsd/nextbsd#388 shows a 21-package, 3 GiB cascade behind it).
 
