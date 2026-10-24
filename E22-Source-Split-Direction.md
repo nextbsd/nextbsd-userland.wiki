@@ -25,7 +25,7 @@ Every repo in the `nextbsd` org, as of 2026-10-24. "Pending" marks something not
 | **nextbsd** | Meta repo: issues and epics, the board, the wiki, `build.sh` (IMG and ISO assembly) | The same; `build.sh` fetches the renamed graphics kexts and the new FreeBSD kexts | **Updated** (E21): new fetch sources |
 | **nextbsd-overlays** | Seed-once, admin-owned config (`/etc`, the loader fragment) | The same | Unchanged |
 | **nextbsd-ci** | Shared CI: the QEMU/expect boot harness, the marker manifest, reusable boot-test actions | The same | Unchanged |
-| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | The same | Unchanged (outside the base split) |
+| **nextbsd-ports** | FreeBSD ports overlay: patched libdrm and Mesa for VideoCore (Raspberry Pi) | TBD | TBD |
 | **nextbsd.github.io** | The website | The same | Unchanged |
 
 ## Goal
