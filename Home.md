@@ -55,7 +55,7 @@ wiki holds the cross-cutting design that spans components.
 - [E24 GNUstep & Gershwin requirements — direction](E24-GNUstep-Gershwin-Requirements-Direction): epic
   [nextbsd#574](https://github.com/nextbsd/nextbsd/issues/574); **direction only, audits pending.** Where each of the
   `nextbsd.txt` requirements lands (E23 repos, nextbsd-userland, nextbsd-contrib, base, E15, or new
-  `nextbsd-gnustep-support` / `nextbsd-gershwin-support` repos) and which NextBSD package ships it.
+  `nextbsd-gnustep-support` / `gershwin-nextbsd-support` repos) and which NextBSD package ships it.
 
 ## Related
 

@@ -213,7 +213,8 @@ transferred.
 11. The XLibre server 25.2.2 (modesetting + glamor, D9) with the FreeBSD server patches (D11).
 12. Drivers: input `libinput`, `evdev`, `joystick`, `keyboard`, `mouse`, `synaptics`, `vmmouse` (amd64);
     video `scfb`, `vesa` (amd64). Each driver is an `autoreconf` build of its 25.0.x tag.
-13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, `xdotool`, and `xrandr` (added for E24).
+13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, and `xrandr` (added for E24). `xdotool` moved to E24's
+    gershwin-nextbsd-support, since only Gershwin uses it and it isn't an X.Org program.
 
 ### P4 — packaging and integration
 14. nextbsd-pkg packages `NextBSD-xlibs`, `NextBSD-mesa` and `NextBSD-xlibre` per arch (D13), and solves D14.

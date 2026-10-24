@@ -62,13 +62,13 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | Repo | Holds (for these requirements) | NextBSD package | Status |
 |---|---|---|---|
 | **nextbsd-xlibs** | X client libraries GNUstep needs: `libxcb`, `xcb-util*`, `libXt`, `libXrandr`, `libXcomposite`, `libXft` (+ freetype, fontconfig) | `NextBSD-xlibs` | Planned in E23 ([#564](https://github.com/nextbsd/nextbsd/issues/564)) |
-| **nextbsd-xlibre** | X tools: `xrandr`, `xdotool` | `NextBSD-xlibre` | Planned in E23 ([#570](https://github.com/nextbsd/nextbsd/issues/570)) |
+| **nextbsd-xlibre** | X.Org tools: `xrandr` | `NextBSD-xlibre` | Planned in E23 ([#570](https://github.com/nextbsd/nextbsd/issues/570)) |
 | **nextbsd-userland** | ICU (already: Apple's `swift-foundation-icu`, **ICU 76.1**), plus `launch_activate_socket()` in liblaunch for CUPS | `NextBSD-userland` | ICU exists |
 | **nextbsd-printing-support** (new) | Apple's CUPS (`cups-522.4`, CUPS 2.3.4), with an `org.nextbsd.cupsd` launchd job, and later whatever else printing needs. On macOS, CUPS converts documents with Apple's graphics frameworks, which NextBSD doesn't have, so filters and drivers (e.g. `cups-filters`, Ghostscript, Gutenprint) are likely to follow, to be scoped in the audits. Its own repo because its TLS (GnuTLS) comes from nextbsd-gnustep-support, which builds after nextbsd-userland; printing is optional; and it updates on its own schedule. About 42 MB of source, so size isn't the reason | `NextBSD-printing-support` | New repo |
 | **nextbsd-freebsd-compat** | OpenSSL (already in FreeBSD's base: `libcrypto`, `libssl`) | `NextBSD-freebsd-compat` | Exists |
 | **nextbsd-contrib** | `curl` (wget proposed for dropping) | `NextBSD-contrib` | New addition |
 | **nextbsd-gnustep-support** (new) | Libraries GNUstep itself needs: image formats, XML, TLS, FFI, cairo, audio, SQLite | `NextBSD-gnustep-support` | New repo |
-| **nextbsd-gershwin-support** (new) | Libraries only the Gershwin desktop needs: speech, remote desktop, media | `NextBSD-gershwin-support` | New repo |
+| **gershwin-nextbsd-support** (new) | What only the Gershwin desktop uses: speech, remote desktop, media, and tools such as `xdotool`. **GitHub org and package name to be decided** (`gershwin-*` matches the gershwin-desktop org's repos; packages so far are `NextBSD-*`) | `NextBSD-gershwin-support` (name TBD) | New repo |
 | **E15 filesystems** ([#471](https://github.com/nextbsd/nextbsd/issues/471)) | `squashfs-tools-ng`, squashfuse | to decide in E15 | Moved to E15 |
 | **nextbsd-toolchain** | The compiler and build tools, **only if** GNUstep is built on the machine (Q1) | `NextBSD-toolchain` (only if Q1 says so) | Decision pending |
 
@@ -89,7 +89,7 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 11 | `icu` | **Already in base**: ICU 76.1 from `swift-foundation-icu`. Needs the standard names for GNUstep (Q2) | nextbsd-userland | `NextBSD-userland` |
 | 12 | `cairo` | Keep. Needs pixman: E23 builds pixman in nextbsd-xlibre ([#566](https://github.com/nextbsd/nextbsd/issues/566)); move it to nextbsd-xlibs if GNUstep's libraries mustn't depend on the server repo (Q5) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 13 | `libXft` | Moved to E23 (needs freetype, fontconfig) | nextbsd-xlibs | `NextBSD-xlibs` |
-| 14 | `flite` | Keep (speech) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
+| 14 | `flite` | Keep (speech) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
 | 15 | `libXt` | Moved to E23 | nextbsd-xlibs | `NextBSD-xlibs` |
 | 16 | `portaudio` | Keep (sound) | nextbsd-gnustep-support | `NextBSD-gnustep-support` |
 | 17 | `gmake` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
@@ -114,11 +114,11 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
 | 36 | `autoconf` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
 | 37 | `automake` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
 | 38 | `libtool` | Build tool (Q1) | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
-| 39 | `libvncserver` | Keep (remote desktop) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
-| 40 | `freerdp` | Keep (remote desktop); trim the configuration (Q6) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
-| 41 | `ffmpeg` | Keep (media); trim the configuration (Q6) | nextbsd-gershwin-support | `NextBSD-gershwin-support` |
+| 39 | `libvncserver` | Keep (remote desktop) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
+| 40 | `freerdp` | Keep (remote desktop); trim the configuration (Q6) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
+| 41 | `ffmpeg` | Keep (media); trim the configuration (Q6) | gershwin-nextbsd-support | `NextBSD-gershwin-support` |
 | 42 | `sqlite3` | Keep (or Apple's SQLite, Q4) | nextbsd-gnustep-support (or nextbsd-userland) | `NextBSD-gnustep-support` |
-| 43 | `xdotool` | Moved to E23 (tool) | nextbsd-xlibre | `NextBSD-xlibre` |
+| 43 | `xdotool` | **Gershwin-specific** (Whisper types text into windows). A separate upstream (jordansissel/xdotool, BSD-3-Clause, `v4.20260303.1`), not XLibre or X.Org. Needs `libXtst`, `libXinerama`, `libxkbcommon` from nextbsd-xlibs | gershwin-nextbsd-support | `NextBSD-gershwin-support` (name TBD) |
 | 44 | `pkgconf` | Added by [gershwin-developer#79](https://github.com/gershwin-desktop/gershwin-developer/pull/79). Build tool (Q1). **pkgconf, not freedesktop's `pkg-config`**: pkgconf is an independent rewrite under an ISC-style license, while freedesktop's original is GPL-2.0-or-later. **OpenBSD made the same choice:** it removed its own ISC-licensed Perl `pkg-config` on 2025-11-10 ("It's not coming back") and ships pkgconf in base (3.0.10 as of 2026-10). The Perl one would also need Perl, which NextBSD's base doesn't have | nextbsd-toolchain | `NextBSD-toolchain` (Q1) |
 
 **Totals:**
@@ -126,12 +126,12 @@ That needs changes in the Gershwin repos, which E24 tracks as its last step:
   - ImageMagick7, also dropped upstream in gershwin-developer#79;
   - dbus, unwanted (see "Not wanted" below);
   - openssl and icu, because base has them;
-- 10 moved to E23;
+- 9 moved to E23 (xdotool moved out of E23 into gershwin-nextbsd-support);
 - 2 moved to E15;
 - 1 to nextbsd-contrib (curl); wget is proposed for dropping;
 - 1 (cups) to a new **nextbsd-printing-support**, vendoring Apple's CUPS;
 - 14 to nextbsd-gnustep-support (13 if freeglut is dropped);
-- 4 to nextbsd-gershwin-support;
+- 5 to gershwin-nextbsd-support (with xdotool);
 - 7 build tools pending Q1 (including `pkgconf`, added by gershwin-developer#79).
 
 ## Not wanted: D-Bus, Avahi, and freedesktop's pkg-config
@@ -192,9 +192,9 @@ Once the repos above publish, Gershwin's `Library/OSSupport/nextbsd.txt` shrinks
 # Gershwin on NextBSD: NextBSD packages only (from the NextBSD repo; no FreeBSD repo)
 NextBSD-xlibs             # libdrm + X client libraries (libxcb, xcb-util*, libXt, libXrandr, libXcomposite, libXft, freetype, fontconfig)
 NextBSD-mesa              # Mesa + libglvnd: GL/GLX/EGL/GBM, DRI drivers, llvmpipe
-NextBSD-xlibre            # the X server, input/video drivers, xrandr, xdotool, xset, setxkbmap, xinput
+NextBSD-xlibre            # the X server, input/video drivers, xrandr, xset, setxkbmap, xinput
 NextBSD-gnustep-support   # jpeg-turbo, png, tiff, giflib, lcms2, libxml2, libxslt, gnutls, libffi, cairo, portaudio, libao, sqlite3
-NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg
+NextBSD-gershwin-support  # flite, libvncserver, freerdp, ffmpeg, xdotool (repo gershwin-nextbsd-support; name TBD)
 NextBSD-printing-support  # Apple's CUPS 2.3.4 (printing), unless it ends up in NextBSD-everything
 NextBSD-toolchain         # only if GNUstep is built on the machine (Q1): clang 19.1.7, gmake, cmake, autotools, pkgconf
 ```
