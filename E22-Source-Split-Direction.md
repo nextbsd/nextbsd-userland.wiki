@@ -102,3 +102,5 @@ Everything flows from one fork, `nextbsd/freebsd-src` (`releng/15.1`, synced dai
   file), and how history is kept.
 - How security fixes are tracked across repos once they no longer share one tree.
 - Prior art: how Apple and PureDarwin split their sources and track upstreams.
+
+We should also make src packages for every project that get installed to /usr/src if installed, and have a nextbsd-everything-src or something to that effect.  
