@@ -5,7 +5,7 @@
 Epic: [nextbsd/nextbsd#561](https://github.com/nextbsd/nextbsd/issues/561). Tickets are listed under "Tickets" below.
 
 Scoped 2026-10-24 against FreeBSD `releng/15.1` (LLVM `llvmorg-19.1.7`, `cd708029e0b2`), Mesa 26.2.5,
-libdrm 2.4.134, libglvnd 1.7.0 and XLibre `xlibre-xserver-25.2.2`.
+libdrm 2.4.134, libglvnd 1.7.0 and XLibre `xlibre-xserver-25.1.9`.
 
 Audits behind this plan (read-only, 2026-10-24):
 1. [Mesa drivers and LLVM](E23-Audit-1-Mesa-Drivers-LLVM)
@@ -139,7 +139,7 @@ their source trees. Details and sources: [audit 4](E23-Audit-4-Prior-Art-Layout)
 | D2 | LLVM pin | **19** (decided): `llvmorg-19.1.7` while NextBSD stays on `releng/15.1`. Newer clang comes later via nextbsd-toolchain as source |
 | D3 | Shared or static LLVM | **Static, linked into Mesa's `libgallium`** (as XQuartz and NetBSD do). No `libLLVM.so` ships. Host target only, components `core bitwriter engine executionengine mcjit mcdisassembler scalaropts transformutils instcombine native`. A shared library (as OpenBSD does) only if a second Mesa library needs LLVM (lavapipe, phase 2) |
 | D4 | Install prefix | **Decided: `/usr/X11`**, Apple's location when X shipped with the OS. `/usr/local` collides with FreeBSD packages. Upstream sonames are kept (`libX11.so.6`, `libGL.so.1`, `libdrm.so.2`). `/usr/X11/lib` comes before `/usr/local/lib` in ldconfig hints. Mesa's DRI, GBM and GLVND paths are absolute, so a FreeBSD Mesa in `/usr/local` can't mix in. Fonts, if any, go in `/System/Library/Fonts`; launchd jobs are `org.nextbsd.*` |
-| D5 | Versions | Mesa **26.2.5**, moving to 26.3.x around 26.3.1 (26.2 ends with 26.2.7 on 2026-11-11). libdrm **2.4.134**, libglvnd **1.7.0**, XLibre **`xlibre-xserver-25.2.2`** (fallback 25.1.9, what FreeBSD runs today). Drivers at their 25.0.x tags |
+| D5 | Versions | Mesa **26.2.5**, moving to 26.3.x around 26.3.1 (26.2 ends with 26.2.7 on 2026-11-11). libdrm **2.4.134**, libglvnd **1.7.0**, XLibre **`xlibre-xserver-25.1.9`**, upstream's release marked "Latest" (maintainer, 2026-10-25; the 25.2.x releases, 25.2.2 included, are marked pre-release, still in testing). Drivers at their 25.0.x tags |
 | D6 | Mesa drivers, phase 1 | **amd64:** `iris`, `crocus`, `radeonsi` (ACO, `-Damd-use-llvm=false`), `r600`, `virgl`, `llvmpipe`, `softpipe`. **arm64:** `v3d`, `vc4`, `virgl`, `llvmpipe`, `softpipe`. Config: `-Dplatforms=x11 -Dglx=dri -Degl=enabled -Dgbm=enabled -Dglvnd=enabled`. No nouveau (drm-kmod has no kernel driver). Vulkan (anv, radv, v3dv), lavapipe and zink are phase 2 |
 | D7 | Intel's build-time compiler needs | iris and crocus need clang, SPIRV-LLVM-Translator 19.1.x and SPIRV-Tools **on the build host** to compile Intel's internal shaders (`mesa_clc`). Nothing ships. nextbsd-toolchain provides them at the same 19.1.7 pin. If that slips, phase 1 can drop iris and crocus and Intel falls back to llvmpipe |
 | D8 | radeonsi and the AMDGPU LLVM component | meson still demands LLVM's `amdgpu` component even with ACO. **Default: a one-line meson patch** (in nextbsd-mesa's `patches/`) rather than building the AMDGPU target |
@@ -169,7 +169,7 @@ transferred.
 | 7–8 | nextbsd-mesa: libglvnd + Mesa 26.2.5 | [nextbsd-mesa#1](https://github.com/nextbsd/nextbsd-mesa/issues/1) |
 | 9 | nextbsd-xlibre scaffold, server-support libs, xkb | [nextbsd-xlibre#1](https://github.com/nextbsd/nextbsd-xlibre/issues/1) |
 | 10 | Input stack + evdev policy | [nextbsd-xlibre#2](https://github.com/nextbsd/nextbsd-xlibre/issues/2) (related: [nextbsd#482](https://github.com/nextbsd/nextbsd/issues/482)) |
-| 11 | XLibre server 25.2.2 | [nextbsd-xlibre#3](https://github.com/nextbsd/nextbsd-xlibre/issues/3) |
+| 11 | XLibre server 25.1.9 | [nextbsd-xlibre#3](https://github.com/nextbsd/nextbsd-xlibre/issues/3) |
 | 12 | Input and video drivers | [nextbsd-xlibre#4](https://github.com/nextbsd/nextbsd-xlibre/issues/4) |
 | 13 | Tools | [nextbsd-xlibre#5](https://github.com/nextbsd/nextbsd-xlibre/issues/5) |
 | 14 | NextBSD-xlibs/-mesa/-xlibre packages | [nextbsd-pkg#25](https://github.com/nextbsd/nextbsd-pkg/issues/25) |
@@ -213,7 +213,7 @@ transferred.
 ### P3 — nextbsd-xlibre
 9. Server-support libraries (incl. `epoll-shim`, `pixman`, `libepoxy`, `libxcvt`), xkb data and `xkbcomp`.
 10. The input stack (D10): `libudev-devd`, `mtdev`, `libevdev`, `libinput`.
-11. The XLibre server 25.2.2 (modesetting + glamor, D9) with the FreeBSD server patches (D11).
+11. The XLibre server 25.1.9 (modesetting + glamor, D9) with the FreeBSD server patches (D11).
 12. Drivers: input `libinput`, `evdev`, `joystick`, `keyboard`, `mouse`, `synaptics`, `vmmouse` (amd64);
     video `scfb`, `vesa` (amd64). Each driver is an `autoreconf` build of its 25.0.x tag.
 13. Tools: `xinit`, `xauth`, `xset`, `setxkbmap`, `xinput`, and `xrandr` (added for E24). `xdotool` moved to E24's
