@@ -137,10 +137,10 @@ their source trees. Details and sources: [audit 4](E23-Audit-4-Prior-Art-Layout)
 |---|---|---|
 | D1 | How nextbsd-toolchain builds LLVM | **Decided: CMake build of upstream `llvmorg-19.1.7`**, the exact revision FreeBSD 15.1 imported. One build gives clang/lld (replacing apt's unpinned `clang-19`) and the tiny LLVM. The alternative, FreeBSD's `make.py --bootstrap-toolchain`, is marked "experimental and not recommended" on Linux, and can't produce the tiny LLVM because FreeBSD strips LLVM's CMake files. FreeBSD's two local LLVM patches (objcopy, PowerPC) are applied if needed |
 | D2 | LLVM pin | **19** (decided): `llvmorg-19.1.7` while NextBSD stays on `releng/15.1`. Newer clang comes later via nextbsd-toolchain as source |
-| D3 | Shared or static LLVM | **Static, linked into Mesa's `libgallium`** (as XQuartz and NetBSD do). No `libLLVM.so` ships. Host target only, components `core bitwriter engine executionengine mcjit mcdisassembler scalaropts transformutils instcombine native`. A shared library (as OpenBSD does) only if a second Mesa library needs LLVM (lavapipe, phase 2) |
+| D3 | Shared or static LLVM | **Static, linked into Mesa's `libgallium`** (as XQuartz and NetBSD do). No `libLLVM.so` ships. Host target only, components `core bitwriter engine executionengine mcjit mcdisassembler scalaropts transformutils instcombine native`. **Settled (maintainer, 2026-10-25): no lavapipe, so static stays.** Phase 2 Vulkan is hardware only (anv, radv with ACO, v3dv, optional zink), none of which uses LLVM at runtime, so llvmpipe stays its only user ([nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2)) |
 | D4 | Install prefix | **Decided: `/usr/X11`**, Apple's location when X shipped with the OS. `/usr/local` collides with FreeBSD packages. Upstream sonames are kept (`libX11.so.6`, `libGL.so.1`, `libdrm.so.2`). `/usr/X11/lib` comes before `/usr/local/lib` in ldconfig hints. Mesa's DRI, GBM and GLVND paths are absolute, so a FreeBSD Mesa in `/usr/local` can't mix in. Fonts, if any, go in `/System/Library/Fonts`; launchd jobs are `org.nextbsd.*` |
 | D5 | Versions | Mesa **26.2.5**, moving to 26.3.x around 26.3.1 (26.2 ends with 26.2.7 on 2026-11-11). libdrm **2.4.134**, libglvnd **1.7.0**, XLibre **`xlibre-xserver-25.1.9`**, upstream's release marked "Latest" (maintainer, 2026-10-25; the 25.2.x releases, 25.2.2 included, are marked pre-release, still in testing). Drivers at their 25.0.x tags |
-| D6 | Mesa drivers, phase 1 | **amd64:** `iris`, `crocus`, `radeonsi` (ACO, `-Damd-use-llvm=false`), `r600`, `virgl`, `llvmpipe`, `softpipe`. **arm64:** `v3d`, `vc4`, `virgl`, `llvmpipe`, `softpipe`. Config: `-Dplatforms=x11 -Dglx=dri -Degl=enabled -Dgbm=enabled -Dglvnd=enabled`. No nouveau (drm-kmod has no kernel driver). Vulkan (anv, radv, v3dv), lavapipe and zink are phase 2 |
+| D6 | Mesa drivers, phase 1 | **amd64:** `iris`, `crocus`, `radeonsi` (ACO, `-Damd-use-llvm=false`), `r600`, `virgl`, `llvmpipe`, `softpipe`. **arm64:** `v3d`, `vc4`, `virgl`, `llvmpipe`, `softpipe`. Config: `-Dplatforms=x11 -Dglx=dri -Degl=enabled -Dgbm=enabled -Dglvnd=enabled`. No nouveau (drm-kmod has no kernel driver). Hardware Vulkan (anv, radv, v3dv) and zink are phase 2; no lavapipe |
 | D7 | Intel's build-time compiler needs | iris and crocus need clang, SPIRV-LLVM-Translator 19.1.x and SPIRV-Tools **on the build host** to compile Intel's internal shaders (`mesa_clc`). Nothing ships. nextbsd-toolchain provides them at the same 19.1.7 pin. If that slips, phase 1 can drop iris and crocus and Intel falls back to llvmpipe |
 | D8 | radeonsi and the AMDGPU LLVM component | meson still demands LLVM's `amdgpu` component even with ACO. **Default: a one-line meson patch** (in nextbsd-mesa's `patches/`) rather than building the AMDGPU target |
 | D9 | XLibre build options | **modesetting with glamor on** (it needs Mesa's GBM); `scfb` and `vesa` kept as unaccelerated fallbacks. `vesa` and `vmmouse` are amd64 only |
@@ -178,7 +178,7 @@ transferred.
 | 16 | NextBSD-everything decision | [nextbsd#571](https://github.com/nextbsd/nextbsd/issues/571) |
 | 17 | NVIDIA drops its bundled `libgbm` | [nextbsd-kernel-extensions-nvidia#2](https://github.com/nextbsd/nextbsd-kernel-extensions-nvidia/issues/2) |
 | 18 | Retire nextbsd-ports | [nextbsd#572](https://github.com/nextbsd/nextbsd/issues/572) |
-| Later | Vulkan, lavapipe, zink | [nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2) |
+| Later | Hardware Vulkan, zink (no lavapipe) | [nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2) |
 
 ## Phases
 
@@ -233,8 +233,8 @@ transferred.
 18. Once P1 and P2 carry its patches, archive `nextbsd-ports`. The E22 table marks it TBD today.
 
 ### Later (phase 2)
-- Vulkan (anv, radv, v3dv) with the Vulkan loader and glslang; lavapipe and zink. These may justify a
-  shared `libLLVM` (D3).
+- Hardware Vulkan (anv, radv, v3dv) with the Vulkan loader, and optionally zink. No lavapipe, so LLVM
+  stays static (D3).
 - Input hotplug through IOKit (D10, nextbsd#482).
 - Mesa 26.3.x.
 
