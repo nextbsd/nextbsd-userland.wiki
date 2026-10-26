@@ -14,6 +14,7 @@ libs-corebase), are **built by Gershwin, not by NextBSD** (maintainer, 2026-10-2
 1. [Inventory and move](E25-Audit-1-Inventory-And-Move)
 2. [X-optional builds, the WindowServer plan vs NextBSD, X compatibility](E25-Audit-2-X-Optional-Builds)
 3. [Prior art: prefixes, font config, xkb data](E25-Audit-3-Prior-Art)
+4. [Mesa without the X client libraries](E25-Audit-4-Mesa-Without-X) (2026-10-25)
 
 Input hotplug design: [nextbsd-kernel#331 audit](https://github.com/nextbsd/nextbsd-kernel/issues/331#issuecomment-6389977596).
 
@@ -28,7 +29,7 @@ Input hotplug design: [nextbsd-kernel#331 audit](https://github.com/nextbsd/next
 | D5 | **libxkbcommon-x11 stays in nextbsd-xlibs** (it needs libxcb), built from the same pinned tarball and version-locked to the shared libxkbcommon |
 | D6 | **libdrm_radeon is kept** on amd64 |
 | D7 | **Input through IOKit, not devd** (nextbsd/nextbsd#482): the kernel publishes evdev nodes as `IOHIDDevice` entries (nextbsd-kernel#331, K1–K4) and an IOKit libudev replaces libudev-devd. A WindowServer can also skip libudev and feed libinput's path backend from IOKit notifications itself |
-| D8 | **Mesa and cairo builds don't change** (audit 2): enabling EGL and GBM already gives Mesa the `drm` and `surfaceless` platforms, `EGL_KHR_platform_gbm` and GLES2; cairo stays one X-enabled `libcairo.so.2`. Mesa's EGL loads the X client libraries but never connects to an X server, which is harmless |
+| D8 | **Revised (maintainer, 2026-10-25, [audit 4](E25-Audit-4-Mesa-Without-X), option C): Mesa splits into an X-free core and Mesa's X parts.** Installing only **NextBSD-mesa** pulls in NextBSD-displayserver-support but not NextBSD-xlibs or NextBSD-xlibre. Installing **NextBSD-xlibre** pulls in Mesa and the new **NextBSD-mesa-x11** (GLX, the X11 EGL vendor, glvnd `libGL`/`libGLX`, about 2 MB). Two Mesa builds share one X-free libgallium (patch 0010 moves `loader_dri3_helper.c` into the X frontends). With both installed, the X vendor `50_mesa.json` sorts before `50_mesa_core.json`, so X behaves as before, and GBM is served by the same libgallium. Paths stay in `/usr/X11` for now; moving the core (GBM, EGL, libgallium, glvnd's EGL side) to `/usr` with D4 is a later step, together with the NVIDIA link targets (nextbsd-kernel-extensions#98). The earlier D8 ("Mesa and cairo builds don't change") still holds for cairo |
 
 ## What moves
 
@@ -136,6 +137,11 @@ All are sub-issues of the epic. Order follows the migration.
 | [nextbsd-kernel#338](https://github.com/nextbsd/nextbsd-kernel/issues/338) | DRM connector hotplug through the IORegistry | — |
 | [nextbsd-xlibre#13](https://github.com/nextbsd/nextbsd-xlibre/issues/13) | XLibre started on demand through launchd (later) | — |
 | [nextbsd-xlibre#14](https://github.com/nextbsd/nextbsd-xlibre/issues/14) | Rootless XLibre inside the WindowServer (parked) | the WindowServer |
+| [nextbsd-mesa#9](https://github.com/nextbsd/nextbsd-mesa/issues/9) | Audit 4: Mesa without the X client libraries | — |
+| [nextbsd-mesa#10](https://github.com/nextbsd/nextbsd-mesa/issues/10) | Split Mesa: X-free core plus X parts (D8, option C) | #9 |
+| [nextbsd-pkg#34](https://github.com/nextbsd/nextbsd-pkg/issues/34) | NextBSD-mesa-x11 package; NextBSD-mesa drops xlibs; xlibre depends on mesa-x11 | nextbsd-mesa#10 |
+| [nextbsd-mesa#2](https://github.com/nextbsd/nextbsd-mesa/issues/2) | Hardware Vulkan, no lavapipe (moved from E23) | later; zink needs the D8 shared-libgallium check |
+| [nextbsd#572](https://github.com/nextbsd/nextbsd/issues/572) | Retire nextbsd-ports (moved from E23) | Pi 5 hardware check |
 
 Packages: noted on [nextbsd-pkg#25](https://github.com/nextbsd/nextbsd-pkg/issues/25) (a fifth package,
 `NextBSD-displayserver-support`).
