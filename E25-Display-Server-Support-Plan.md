@@ -2,7 +2,7 @@
 
 > **Repo conventions:** the new repo follows [Source repo conventions](Source-Repo-Conventions) (the nextbsd-xlibs pattern).
 
-Epic: [nextbsd/nextbsd#583](https://github.com/nextbsd/nextbsd/issues/583). **Status: tickets filed** (see "Tickets").
+Epic: [nextbsd/nextbsd#583](https://github.com/nextbsd/nextbsd/issues/583). **Status: complete** (2026-10-26). Requirements are in place for developing the WindowServer; deferred items are in E12 (hardware Vulkan, nextbsd-mesa#2). The design notes on the epic (rootless display server; core Mesa, GBM and EGL to `/usr`) wait for the WindowServer design.
 
 **Goal:** give NextBSD the base libraries and packages a GNUstep-native **WindowServer** needs, alongside XLibre,
 so the maintainer can develop it ([WindowServer plan](https://pkgdemon.github.io/WindowServer-Plan.html)).
