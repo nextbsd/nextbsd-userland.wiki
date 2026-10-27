@@ -88,7 +88,7 @@ Other principles:
   on a toolchain bump. (The maintainer has decided to keep it that way and add a manual full-chain
   rebuild instead; see P0 step 1.) Today the kernel's `continuous` release is from 10-23 and the kexts' from 10-21,
   about 10 kernel merges apart. This is the root cause of
-  [kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) and
+  [kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/46) and
   [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12).
 - **Kexts are built from a different tree than the kernel.** The kext repo clones kernel HEAD
   (the dispatched `sha` is never read) and does not lay in `src-overlay/`.
@@ -108,7 +108,7 @@ Other principles:
 - `KextManagerLoadKextWithIdentifier()` doesn't work yet. `KextManager.c` is vendored but not built,
   and kextd only listens on `HOST_KEXTD_PORT`. This blocks
   [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436) and
-  [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92).
+  [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/92).
 - kextd scans `/System/Library/Extensions` once, at startup.
 - `ko2kext.sh` marks every kext `OSBundleRequired=Root`.
 - There is no way to declare a dependency on something compiled into the kernel.
@@ -149,7 +149,7 @@ also moves there; anything left in today's repo follows the rename into the grap
 | N4 | NVIDIA consumers point at the new repo; old job removed | [nextbsd#548](https://github.com/nextbsd/nextbsd/issues/548) |
 | 1 | Chain rebuilds only on upstream change or a manual full-chain run | [nextbsd-kernel#324](https://github.com/nextbsd/nextbsd-kernel/issues/324) |
 | 2 | `ci/prepare-src.sh` used by kext builds at the dispatched sha | [nextbsd-kernel#325](https://github.com/nextbsd/nextbsd-kernel/issues/325) |
-| 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/46) |
+| 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/46) |
 | 3b | Image lanes refuse a mismatch | [nextbsd#549](https://github.com/nextbsd/nextbsd/issues/549) |
 | 4 | Delete the stale `graphics-kexts.tar.gz` release asset | [nextbsd#550](https://github.com/nextbsd/nextbsd/issues/550) |
 | 5 | Rename to `nextbsd-kernel-extensions-graphics` | [nextbsd#551](https://github.com/nextbsd/nextbsd/issues/551) |
@@ -170,12 +170,12 @@ also moves there; anything left in today's repo follows the rename into the grap
 | 20 | Static checks and boot coverage | [nextbsd#559](https://github.com/nextbsd/nextbsd/issues/559) |
 | 21 | Convert the full set, one category at a time | [nextbsd#179](https://github.com/nextbsd/nextbsd/issues/179) |
 | 22 | kextd serves KextManager (`org.nextbsd.KernelExtensionServer`) | [nextbsd-userland#438](https://github.com/nextbsd/nextbsd-userland/issues/438) |
-| 23 | kextd rescans `/System/Library/Extensions` | [nextbsd-kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50) |
+| 23 | kextd rescans `/System/Library/Extensions` | [nextbsd-kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/50) |
 | 24 | kextd module-name index | [nextbsd-userland#439](https://github.com/nextbsd/nextbsd-userland/issues/439) |
 | 25 | Matcher: PCI class, ACPI `_HID`, USB | [nextbsd-kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) |
 | 26 | Kernel-requested loads through kextd | [nextbsd-kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52) |
 | 27 | Shared filesystem kext loader | [nextbsd-userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436) |
-| 28 | `autofs.kext` | [nextbsd-kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92) |
+| 28 | `autofs.kext` | [nextbsd-kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/92) |
 
 ## Phases and order
 
@@ -317,7 +317,7 @@ Side effects to accept:
 22. kextd serves the KextManager MIG interface under `org.nextbsd.KernelExtensionServer` (Apple's is `com.apple.KernelExtensionServer`; the vendored client is changed to match), with
     `KextManager.c` built into libIOKit. This unblocks #436 and #92.
 23. kextd rescans `/System/Library/Extensions` on each request (or watches it), fixing
-    [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/50).
+    [kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/50).
 24. kextd keeps a module-name → bundle index, built from each kext's Info.plist.
 25. The IOKit matcher gains PCI-class, ACPI `_HID` and USB personalities. Without them, nvme, xhci,
     sdhci, snd_hda and USB drivers can't leave the kernel.
@@ -333,7 +333,7 @@ Side effects to accept:
 
 ### P7 — on-demand consumers
 27. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
-28. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/92), for the
+28. `autofs.kext`, [kernel-extensions#92](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/92), for the
     automounter work in [nextbsd#537](https://github.com/nextbsd/nextbsd/issues/537).
 
 ## Constraints from the source split (E22)
