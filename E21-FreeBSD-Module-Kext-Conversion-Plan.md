@@ -133,10 +133,10 @@ Other principles:
 | D6 | The "compile it in" tickets | [kernel#228](https://github.com/nextbsd/nextbsd-kernel/issues/228) (UDF/iconv): kexts once the filesystem loader works, compiled in until then. [#230](https://github.com/nextbsd/nextbsd-kernel/issues/230) (ZFS): compile in only if ZFS root is supported. [#231](https://github.com/nextbsd/nextbsd-kernel/issues/231): netgraph core and the Bluetooth protocol stack compiled in; ng_ubt and ubtbcmfw become USB-matched kexts. [#236](https://github.com/nextbsd/nextbsd-kernel/issues/236): needed regardless |
 | D7 | Bundle naming | The catalog's `org.nextbsd.<group>.<Name>` scheme, applied **uniformly** (CamelCase, including filesystems), keyed per `.ko`, with aliases listed |
 | D8 | Not converted | Test and stub modules, syscons-only modules, binary-blob RAID (`hpt*`), and anything already compiled into that arch's kernel |
-| D9 | Kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52)) | **Darwin-shaped:** a `kern_kldload` pre-hook asks kextd by module name over the existing `iokit_kextd_send()` path, then waits with a timeout and no locks held. A generated `linker.hints` with paths into the bundles is only a stopgap |
+| D9 | Kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52)) | **Revised (maintainer, 2026-10-28): none.** Kexts load from userland only, as on Darwin, where the kernel never loads filesystem kexts on its own: hardware through IOKit matching and kextd, filesystems through `KextManagerLoadKextWithIdentifier()` from the mount helpers and automount ([userland#438](https://github.com/nextbsd/nextbsd-userland/issues/438), [#436](https://github.com/nextbsd/nextbsd-userland/issues/436)). The kernel's by-name load paths (`vfs_byname_kld`, netgraph `mkpeer`, LinuxKPI `request_module`, `kldload <name>`) stay dead on purpose. The earlier `kern_kldload` pre-hook ([kernel#363](https://github.com/nextbsd/nextbsd-kernel/pull/363)) was closed unmerged |
 | D10 | Kernel-originated load security | Each bundle opts in with an Info.plist key before an unprivileged action (user mount, netgraph socket) may load it |
 | D11 | Darwin shape for networking (maintainer, 2026-10-28) | Physical Ethernet and Wi-Fi drivers are kexts (em included, on both arches; this supersedes D5's "add em back"), `wlan` + every plug-in + `linuxkpi_wlan` are one family kext, and `if_vtnet` stays compiled in so VMs and single-user mode have a network |
-| D12 | Autoload rule (maintainer, 2026-10-28) | **A hardware driver ships as a kext only if it autoloads on the hardware it supports** (a personality the in-kernel IOCatalogue matcher handles: PCI and device tree today, USB/ACPI/PCI class with [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329)); otherwise it stays compiled in. Modules not compiled in today that cannot autoload are held back until their matcher lands. The kext build enforces it. Non-hardware kexts load on request (#52, #436) |
+| D12 | Autoload rule (maintainer, 2026-10-28) | **A hardware driver ships as a kext only if it autoloads on the hardware it supports** (a personality the in-kernel IOCatalogue matcher handles: PCI and device tree today, USB/ACPI/PCI class with [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329)); otherwise it stays compiled in. Modules not compiled in today that cannot autoload are held back until their matcher lands. The kext build enforces it. Non-hardware kexts load on request from userland (#436) |
 | D13 | Hardware baseline (maintainer, 2026-10-28) | About **2012 and newer**, plus current server, cloud and VM devices and the arm64 boards NextBSD targets. Pre-2010 drivers are neither converted nor kept in the kernel (amd64's kernel shrinks by roughly a third). Per-module decisions and reasons live in `data/` in nextbsd-kernel-extensions. No i386 image (FreeBSD publishes no i386 15.x release) |
 | D14 | Realtek (maintainer, 2026-10-28) | Realtek's official driver (ports `net/realtek-re-kmod`, 1G to 10G) is vendored as the `re` kext and replaces base `re` (same module name), with a `MODULE_PNP_INFO` patch so it autoloads. BSD-4-clause |
 | D15 | Order (maintainer, 2026-10-28) | [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) (USB, ACPI `_HID`, PCI class matching) first, then the full kext conversion and the kernel trim |
@@ -207,7 +207,7 @@ followed the rename into the graphics repo.
 | 23 | kextd rescans `/System/Library/Extensions` | [nextbsd-kernel-extensions#50](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/50) |
 | 24 | kextd module-name index | [nextbsd-userland#439](https://github.com/nextbsd/nextbsd-userland/issues/439) |
 | 25 | Matcher: PCI class, ACPI `_HID`, USB | [nextbsd-kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) |
-| 26 | Kernel-requested loads through kextd | [nextbsd-kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52) |
+| 26 | ~~Kernel-requested loads through kextd~~ dropped (D9); remaining: document the dead by-name paths | [nextbsd-kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52) |
 | 27 | Shared filesystem kext loader | [nextbsd-userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436) |
 | 28 | `autofs.kext` | [nextbsd-kernel-extensions#7](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/7) |
 
@@ -357,13 +357,9 @@ Side effects to accept:
     sdhci, snd_hda and USB drivers can't leave the kernel.
 
 ### P6 — kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52))
-26. The `kern_kldload` pre-hook from D9:
-    - It covers `vfs_byname_kld` (`mount -t X`), netgraph `ng_*`, LinuxKPI `request_module`, and
-      userland `kldload("foo.ko")`.
-    - It never asks kextd while holding `kld_sx` or the busy lock, never for `MODULE_DEPEND`
-      resolution, and never when the caller is kextd itself or kextd isn't registered.
-    - It fails fast (`ENXIO`) when kextd is absent.
-    - It honours the D10 opt-in.
+26. **Dropped (D9, revised).** The kernel doesn't load modules by name. What's left: for each lazy
+    by-name call site, make sure the module is compiled in or loaded from userland before it's
+    needed, and document the path as unreachable.
 
 ### P7 — on-demand consumers
 27. The shared filesystem kext loader, [userland#436](https://github.com/nextbsd/nextbsd-userland/issues/436).
@@ -395,10 +391,11 @@ E21 must not scaffold anything E22 would have to undo:
 
 ## Risks
 
-1. **Module-name resolution is the critical gap.** Until P5 and P6 land, every module turned into a
-   kext is unreachable by name from the kernel and from FreeBSD-derived tools. Don't remove a module
-   from the kernel before its load path works.
-2. **Deadlock in the kernel hook** if P6's lock rules are not enforced.
+1. **Module-name resolution is the critical gap.** With no kernel-requested loads (D9), every module
+   turned into a kext is unreachable by name from the kernel and from FreeBSD-derived tools. Don't
+   remove a module from the kernel before something in userland loads it (IOKit matching,
+   KextManager).
+2. ~~Deadlock in the kernel hook.~~ No longer applies: there is no kernel hook (D9).
 3. **Generated personalities for hundreds of drivers can autoload drivers no one has tested.**
    Keep boot-critical drivers compiled in, and rely on the everything-installed boot.
 4. **USB and ACPI drivers won't autoload until P5 item 25.** Moving them out of the kernel before
