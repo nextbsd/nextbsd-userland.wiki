@@ -135,6 +135,11 @@ Other principles:
 | D8 | Not converted | Test and stub modules, syscons-only modules, binary-blob RAID (`hpt*`), and anything already compiled into that arch's kernel |
 | D9 | Kernel-requested loads ([kernel#52](https://github.com/nextbsd/nextbsd-kernel/issues/52)) | **Darwin-shaped:** a `kern_kldload` pre-hook asks kextd by module name over the existing `iokit_kextd_send()` path, then waits with a timeout and no locks held. A generated `linker.hints` with paths into the bundles is only a stopgap |
 | D10 | Kernel-originated load security | Each bundle opts in with an Info.plist key before an unprivileged action (user mount, netgraph socket) may load it |
+| D11 | Darwin shape for networking (maintainer, 2026-10-28) | Physical Ethernet and Wi-Fi drivers are kexts (em included, on both arches; this supersedes D5's "add em back"), `wlan` + every plug-in + `linuxkpi_wlan` are one family kext, and `if_vtnet` stays compiled in so VMs and single-user mode have a network |
+| D12 | Autoload rule (maintainer, 2026-10-28) | **A hardware driver ships as a kext only if it autoloads on the hardware it supports** (a personality the in-kernel IOCatalogue matcher handles: PCI and device tree today, USB/ACPI/PCI class with [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329)); otherwise it stays compiled in. Modules not compiled in today that cannot autoload are held back until their matcher lands. The kext build enforces it. Non-hardware kexts load on request (#52, #436) |
+| D13 | Hardware baseline (maintainer, 2026-10-28) | About **2012 and newer**, plus current server, cloud and VM devices and the arm64 boards NextBSD targets. Pre-2010 drivers are neither converted nor kept in the kernel (amd64's kernel shrinks by roughly a third). Per-module decisions and reasons live in `data/` in nextbsd-kernel-extensions. No i386 image (FreeBSD publishes no i386 15.x release) |
+| D14 | Realtek (maintainer, 2026-10-28) | Realtek's official driver (ports `net/realtek-re-kmod`, 1G to 10G) is vendored as the `re` kext and replaces base `re` (same module name), with a `MODULE_PNP_INFO` patch so it autoloads. BSD-4-clause |
+| D15 | Order (maintainer, 2026-10-28) | [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) (USB, ACPI `_HID`, PCI class matching) first, then the full kext conversion and the kernel trim |
 
 ## Tickets
 
