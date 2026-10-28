@@ -145,10 +145,10 @@ Other principles:
 
 **Done:**
 - **USB, ACPI `_HID` and PCI-class matching:** [kernel#358](https://github.com/nextbsd/nextbsd-kernel/pull/358) and [userland#472](https://github.com/nextbsd/nextbsd-userland/pull/472).
-- **The conversion:** [nextbsd-kernel-extensions#12](https://github.com/nextbsd/nextbsd-kernel-extensions/pull/12) ships **238 amd64 / 245 arm64** kexts as `freebsd-kexts-<arch>.tar.gz`, built against the kernel SDK.
+- **The conversion:** [nextbsd-kernel-extensions#12](https://github.com/nextbsd/nextbsd-kernel-extensions/pull/12) ships **232 amd64 / 235 arm64** kexts as `freebsd-kexts-<arch>.tar.gz`, built against the kernel SDK ([#13](https://github.com/nextbsd/nextbsd-kernel-extensions/pull/13) and [#15](https://github.com/nextbsd/nextbsd-kernel-extensions/pull/15) fixed dependencies and held eight kexts kldload would refuse).
   - Every kext is a directory seeded from `data/`.
   - Personalities and `OSBundleLibraries` come from each module's own `MODULE_PNP_INFO`/`MODULE_DEPEND`.
-  - The build fails if a hardware kext has no personality (D12), or if any kext has a symbol kldload can't resolve.
+  - The build fails if a hardware kext has no personality (D12), if any kext has a symbol kldload can't resolve, or if a `MODULE_DEPEND` is met by neither a kext nor the kernel (the SDK's `kernel.modules`, [kernel#362](https://github.com/nextbsd/nextbsd-kernel/pull/362)).
 - **Renames:** `IntelWiFi` is now **`IntelIwlwifi`** (`org.nextbsd.driver.IntelIwlwifi`), and `autofs` is `AutoFS`. The graphics and NVIDIA renames are [nextbsd/nextbsd#593](https://github.com/nextbsd/nextbsd/issues/593).
 - **Libraries:** these load as dependencies and carry no personality: `USBEthernet` (uether), `GPIOBus`, `SPIBus`, `Ow`, `HIDGame`, `AthkCommon`.
 
@@ -159,10 +159,15 @@ Other principles:
 
 The full list, with reasons, is `data/not-converted.tsv`.
 
-**In review:** the kernel trim, [kernel#359](https://github.com/nextbsd/nextbsd-kernel/pull/359):
+**Merged:** the kernel trim, [kernel#359](https://github.com/nextbsd/nextbsd-kernel/pull/359). On amd64, em0 now autoloads from `IntelEM.kext` in the boot test. The same PR makes the IOKit matcher rematch once per personality push batch.
 - the PCI NICs and net80211 leave the kernel;
 - pre-2012 NICs and Wi-Fi are dropped;
-- `vtnet` and the arm64 board NICs stay compiled in.
+- `vtnet` and the arm64 board NICs stay compiled in ([kernel#361](https://github.com/nextbsd/nextbsd-kernel/issues/361) tracks moving them).
+
+**Follow-ups:**
+- HID bus, virtio and VMBus matching: [kernel#360](https://github.com/nextbsd/nextbsd-kernel/issues/360).
+- cxgbe and qat, and drivers that don't build on releng/15.1: [kernel-extensions#14](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/14).
+- `kgssapi_krb5`/`rc4` is borderline, for the maintainer to decide.
 
 ## Tickets
 
