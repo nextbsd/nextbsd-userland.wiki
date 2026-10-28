@@ -167,7 +167,7 @@ The full list, with reasons, is `data/not-converted.tsv`.
 **Follow-ups:**
 - HID bus, virtio and VMBus matching: [kernel#360](https://github.com/nextbsd/nextbsd-kernel/issues/360).
 - cxgbe and qat, and drivers that don't build on releng/15.1: [kernel-extensions#14](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/14).
-- `kgssapi_krb5`/`rc4` is borderline, for the maintainer to decide.
+- `kgssapi_krb5` is dropped (nextbsd-kernel-extensions#16): NFS Kerberos is not supported, and its stale `MODULE_DEPEND` on `rc4`, which stays dropped, would make kldload refuse it.
 
 ## Tickets
 
