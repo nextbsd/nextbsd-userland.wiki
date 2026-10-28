@@ -169,7 +169,18 @@ The full list, with reasons, is `data/not-converted.tsv`.
 - cxgbe and qat, and drivers that don't build on releng/15.1: [kernel-extensions#14](https://github.com/nextbsd/nextbsd-kernel-extensions/issues/14).
 - `kgssapi_krb5` is dropped (nextbsd-kernel-extensions#16): NFS Kerberos is not supported, and its stale `MODULE_DEPEND` on `rc4`, which stays dropped, would make kldload refuse it.
 
-## Tickets
+## Kext loaders review (maintainer, 2026-10-28)
+
+With D9 revised, the kernel doesn't load modules by name, so every kext needs something in userland to load it. The maintainer reviewed every group against what Darwin does. The rule that came out of it: **a kext ships only if something loads it** (IOKit matching, another kext's `OSBundleLibraries`, or a planned userland loader). What xnu builds in is compiled into NextBSD's kernel, and the rest is dropped.
+
+- **Compiled into the kernel** ([kernel#365](https://github.com/nextbsd/nextbsd-kernel/pull/365)): bridge with STP, lagg, epair, IPsec and enc, pf and pflog, DTrace with its providers (and fasttrap on amd64), nmdm, UDF, iconv and its msdosfs/cd9660/UDF tables, and the APM and EBR partition schemes. Patch 0070 fills the gaps in FreeBSD's support for compiling DTrace in.
+- **Kept as kexts:** hardware drivers and their libraries (IOKit matching and dependencies); AutoFS (loaded by automount through #436); the GEOM layers geli and gmirror (partition-type matching, [kernel#364](https://github.com/nextbsd/nextbsd-kernel/issues/364)); the Bluetooth stack's 7 kexts (NgUbt autoloads, and the rest wait for E16's re-plan).
+- **Later, through tickets:** ZFS through DiskArbitration ([userland#477](https://github.com/nextbsd/nextbsd-userland/issues/477), E15); bhyve and Hypervisor.framework in their own repo (E27, [nextbsd#595](https://github.com/nextbsd/nextbsd/issues/595)); a Darwin-shaped Bluetooth re-plan without FreeBSD's helper daemons and without vkbd (E16, [nextbsd#473](https://github.com/nextbsd/nextbsd/issues/473)).
+- **LaunchDaemons:** only two remain, both disabled by default ([userland#476](https://github.com/nextbsd/nextbsd-userland/issues/476)): `org.nextbsd.pfctl` and `org.nextbsd.InternetSharing`.
+- **Dropped:** ipfw and its NAT, pfsync, pflow, dummynet; GRE, VXLAN, CARP, me, WireGuard and OpenVPN (userland VPNs use the built-in tun); the netgraph plumbing; RDMA and InfiniBand; server networking; iSCSI and storage targets; kgssapi (with kgssapi_krb5, so NFS Kerberos isn't supported); cpuctl; the MAC policies; TCP research; ext2fs, smbfs and p9fs; the unused crypto, GEOM classes and developer tools; leftovers (sem, cuse, opensolaris, vkbd). 151 kexts in all; `data/decisions.tsv` gives each reason.
+
+Result: **115 kexts, 82 on amd64 and 92 on arm64** (down from 232 and 235).
+
 
 Epic: [nextbsd/nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546) (36 sub-issues, 2026-10-24). The tickets for the new FreeBSD
 kexts repo were filed in nextbsd/nextbsd and transferred there on 2026-10-28 (nextbsd#555–#559 are now
