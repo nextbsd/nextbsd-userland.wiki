@@ -141,6 +141,29 @@ Other principles:
 | D14 | Realtek (maintainer, 2026-10-28) | Realtek's official driver (ports `net/realtek-re-kmod`, 1G to 10G) is vendored as the `re` kext and replaces base `re` (same module name), with a `MODULE_PNP_INFO` patch so it autoloads. BSD-4-clause |
 | D15 | Order (maintainer, 2026-10-28) | [kernel#329](https://github.com/nextbsd/nextbsd-kernel/issues/329) (USB, ACPI `_HID`, PCI class matching) first, then the full kext conversion and the kernel trim |
 
+## Status (2026-10-28)
+
+**Done:**
+- **USB, ACPI `_HID` and PCI-class matching:** [kernel#358](https://github.com/nextbsd/nextbsd-kernel/pull/358) and [userland#472](https://github.com/nextbsd/nextbsd-userland/pull/472).
+- **The conversion:** [nextbsd-kernel-extensions#12](https://github.com/nextbsd/nextbsd-kernel-extensions/pull/12) ships **238 amd64 / 245 arm64** kexts as `freebsd-kexts-<arch>.tar.gz`, built against the kernel SDK.
+  - Every kext is a directory seeded from `data/`.
+  - Personalities and `OSBundleLibraries` come from each module's own `MODULE_PNP_INFO`/`MODULE_DEPEND`.
+  - The build fails if a hardware kext has no personality (D12), or if any kext has a symbol kldload can't resolve.
+- **Renames:** `IntelWiFi` is now **`IntelIwlwifi`** (`org.nextbsd.driver.IntelIwlwifi`), and `autofs` is `AutoFS`. The graphics and NVIDIA renames are [nextbsd/nextbsd#593](https://github.com/nextbsd/nextbsd/issues/593).
+- **Libraries:** these load as dependencies and carry no personality: `USBEthernet` (uether), `GPIOBus`, `SPIBus`, `Ow`, `HIDGame`, `AthkCommon`.
+
+**Held:**
+- drivers on buses the matcher doesn't handle yet (HID bus, virtio, VMBus);
+- `if_cxgbe` and `qat`, which have no PNP table, together with `t4_tom`, `cxgbei`, `qat_api` and `qat_common`;
+- `aq`, `ath11k`, `ath12k` and `mt76`, which don't build on releng/15.1.
+
+The full list, with reasons, is `data/not-converted.tsv`.
+
+**In review:** the kernel trim, [kernel#359](https://github.com/nextbsd/nextbsd-kernel/pull/359):
+- the PCI NICs and net80211 leave the kernel;
+- pre-2012 NICs and Wi-Fi are dropped;
+- `vtnet` and the arm64 board NICs stay compiled in.
+
 ## Tickets
 
 Epic: [nextbsd/nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546) (36 sub-issues, 2026-10-24). The tickets for the new FreeBSD
