@@ -194,7 +194,7 @@ followed the rename into the graphics repo.
 | N4 | NVIDIA consumers point at the new repo; old job removed | [nextbsd#548](https://github.com/nextbsd/nextbsd/issues/548) |
 | 1 | Chain rebuilds only on upstream change or a manual full-chain run | [nextbsd-kernel#324](https://github.com/nextbsd/nextbsd-kernel/issues/324) |
 | 2 | `ci/prepare-src.sh` used by kext builds at the dispatched sha | [nextbsd-kernel#325](https://github.com/nextbsd/nextbsd-kernel/issues/325) |
-| 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/46) |
+| 3 | `KERNEL-BUILD-ID` stamped; nextbsd-pkg refuses a mismatch (superseded 2026-11-01: it now holds the ABI version `27.0`, [nextbsd-kernel#376](https://github.com/nextbsd/nextbsd-kernel/issues/376)) | [nextbsd-kernel#326](https://github.com/nextbsd/nextbsd-kernel/issues/326), [nextbsd-pkg#12](https://github.com/nextbsd/nextbsd-pkg/issues/12), [nextbsd-kernel-extensions#46](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/46) |
 | 3b | Image lanes refuse a mismatch | [nextbsd#549](https://github.com/nextbsd/nextbsd/issues/549) |
 | 4 | Delete the stale `graphics-kexts.tar.gz` release asset | [nextbsd#550](https://github.com/nextbsd/nextbsd/issues/550) |
 | 5 | Rename to `nextbsd-kernel-extensions-graphics` | [nextbsd#551](https://github.com/nextbsd/nextbsd/issues/551) |
@@ -274,6 +274,13 @@ Bug fixes only: no repo is renamed and no code is removed.
    nextbsd-pkg (#12) and the image lanes (nextbsd `build.sh`, the userland and kernel PR lanes)
    refuse a mismatch instead of fetching best-effort. The check carries over unchanged to the
    renamed graphics repo and the new FreeBSD kexts repo.
+
+   > **Superseded (2026-11-01): see [nextbsd-kernel#376](https://github.com/nextbsd/nextbsd-kernel/issues/376).**
+   > `KERNEL-BUILD-ID` now holds the kernel ABI version, `27.0`, not an exact build stamp, so the
+   > mismatch check compares ABI versions. Kexts carry `NBSDKernelABIVersion` = `27.0` in `Info.plist`
+   > (and still the legacy `NBSDKernelBuildID`), and `kextload`/`kextd` check it against the running
+   > kernel's `kern.osrelease` (27.0.0). The ABI version is bumped by hand (27.1.0, ...) when a kernel
+   > change needs kexts rebuilt; after any other kernel merge the existing kexts stay valid.
 4. **Delete the stale `graphics-kexts.tar.gz` release asset** (dated Aug 18) and stop the three places
    that still download it. It is an old copy of the graphics kexts that sorts last and overwrites the
    current ones in two boot lanes. Only the stale release file goes; the graphics code and its current

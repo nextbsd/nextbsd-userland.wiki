@@ -1,6 +1,8 @@
 # Audit 02: Repos, CI, release/packaging chain and build time for the .ko to .kext conversion
 
 > Audit for the [E21 FreeBSD module → kext conversion plan](E21-FreeBSD-Module-Kext-Conversion-Plan), 2026-10-24. Read-only research; nothing was changed or triggered.
+>
+> **Superseded in part (2026-11-01): see [nextbsd-kernel#376](https://github.com/nextbsd/nextbsd-kernel/issues/376).** Every "build id" / `KERNEL-BUILD-ID` below now means the kernel ABI version (`27.0`), not an exact kernel build; see the note in section 3.
 
 Angle: repositories, CI, release and packaging chain, build time. Date: 2026-10-23.
 Method: shallow clones of 12 `nextbsd/*` repos plus the `nextbsd` and `nextbsd-userland` wikis , `gh run`/`gh api` for job and step timings, `gh release view`, `gh search issues/commits`, and streamed `tar tzv` listings of the published `continuous` assets. Nothing on GitHub was changed and no workflow was triggered.
@@ -131,6 +133,8 @@ Critical path: `modules amd64` (~20 min) → `publish` (~6 min). The graphics pa
 ---
 
 ## 3. Options
+
+> **Superseded (2026-11-01): see [nextbsd-kernel#376](https://github.com/nextbsd/nextbsd-kernel/issues/376).** Kexts are no longer tied to one exact kernel build. `KERNEL-BUILD-ID` now holds the kernel ABI version, `27.0`, not a commit/run/attempt build stamp. Each kext's `Info.plist` carries `NBSDKernelABIVersion` = `27.0` (plus the legacy `NBSDKernelBuildID`), and `kextload`/`kextd` check it against the running kernel's `kern.osrelease` (27.0.0). The ABI version is bumped by hand (27.1.0, ...) when a kernel change needs kexts rebuilt. The exact kernel build is in `kern.version` (`root:nextbsd-kernel-<shortsha>~<attempt>/RELEASE_<ARCH>`). The text below is kept as written.
 
 Common requirements for every option:
 - **(R1) Lockstep:** each kext set must record the exact kernel build it was compiled against, and consumers must refuse a mismatch (nextbsd-pkg#12, kernel-extensions#46). Proposed stamp: a `KERNEL-BUILD-ID` file in each tarball holding the nextbsd-kernel SHA and the `RELEASE` timestamp from `newvers.sh`. [I] An Info.plist key such as `NBKernelBuildID` could carry it per bundle.
