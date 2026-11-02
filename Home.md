@@ -28,6 +28,15 @@ wiki holds the cross-cutting design that spans components.
   [nextbsd#436](https://github.com/nextbsd/nextbsd/issues/436). Which of the 10 open tickets still apply after E1/E2,
   the #541 → #540 silent-boot path, and what to defer or close as won't-do.
 
+- [E16 Bluetooth — revised plan (Darwin shape)](E16-Bluetooth-Plan): epic
+  [nextbsd#473](https://github.com/nextbsd/nextbsd/issues/473); **draft, decisions Q1–Q7 open.** `bluetoothd` owns
+  SDP, pairing and the HID host with no FreeBSD helper daemons; Bluetooth HID through an `IOHIDUserDevice`-shaped
+  virtual-HID transport into hidbus; the netgraph stack as kexts with NgUbt matched by IOKit. Built on four audits:
+  [ticket rework](E16-Audit-1-Ticket-Rework) ·
+  [Darwin Bluetooth](E16-Audit-2-Darwin-Bluetooth) ·
+  [virtual HID prior art](E16-Audit-3-Virtual-HID-Prior-Art) ·
+  [audio & firmware](E16-Audit-4-Audio-Firmware).
+
 - [E21 FreeBSD module → kext conversion — plan](E21-FreeBSD-Module-Kext-Conversion-Plan): epic
   [nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546). Which modules stay in the kernel and which become kexts, splitting
   the graphics drivers into their own repo by license, a kernel SDK boundary, data-driven kext
