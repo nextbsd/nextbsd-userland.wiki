@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#473](https://github.com/nextbsd/nextbsd/issues/473) · seed and decision record: [nextbsd/nextbsd#412](https://github.com/nextbsd/nextbsd/issues/412).
 
-**Status: draft for maintainer review (2026-11-01).** No ticket has been edited, closed or filed. Wave 0 below runs after the open questions are settled.
+**Status: approved 2026-11-01; implementation under way.**
 
 This re-plan answers the maintainer's 2026-10-28 comment on #473: the plan moves to a Darwin shape, with no FreeBSD helper daemons, HID through a virtual-HID transport, and the kernel stack as kexts. On 2026-11-01 the maintainer extended this: **every FreeBSD Bluetooth binary is stripped** (see [Bluetooth userland](#bluetooth-userland-bluetoothd-and-bluetooth8-only)). Four read-only audits sit behind it:
 
@@ -70,19 +70,18 @@ This is the shape macOS had up to macOS 11: the stack in the kernel, with policy
 - **AVRCP keys become HID media keys.** The AVRCP target creates a Consumer-page HID device, and Hcons autoloads on it. That replaces the `notify(3)` names in #220.
 - **Several tickets break standing rules.** Some send work upstream (#215, #216, #234, #478). Some are test-only or add CI markers (#475, #480, #484, #486, `btemu` #203). Some are hand-verification runs (#477, #481).
 
-## Decisions needed
+## Decisions (settled 2026-11-01)
 
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| **Q1** | What loads NgL2cap, NgBtsocket and NgSocket? | (a) `bluetoothd` calls `KextManagerLoadKextWithIdentifier` when the first controller arrives. (b) Make them `OSBundleLibraries` of NgUbt, so one IOKit match loads the whole stack. | The audits split. Audit 1 prefers **(a)**: the API works, `kexts.sh` doesn't change, and the README already describes it. Audit 2 prefers **(b)**: it is closer to one Darwin family kext owning the stack, and the stack is up before any daemon runs. **My pick: (a)**, because (b) declares link dependencies that don't exist. |
-| **Q2** | Is the virtual-HID transport compiled in or a kext? | (a) Compiled in from `src-overlay`. (b) `IOHIDUserDevice.kext`, loaded on request. | The audits split. Audit 1 says **(a)**: hid and hidbus are compiled in, and IOHIDFamily is always loaded on macOS. Audit 3 says **(b)**: HvHID.kext already ships a hidbus transport outside the kernel, and `hidbus_driver` is global, so no kernel patch is needed. That fits the rule that software kexts load on request. **My pick: (b)**, since the precedent exists. The cost is that CI never loads it. |
-| **Q3** | Where does the Bluetooth firmware live? | (a) In `NgUbt.kext/Contents/Resources/firmware`, from the already-pinned linux-firmware (about 30 MiB before trimming to `ibt-*` and `rtl_bt`). (b) In `/usr/share/firmware/bluetooth`, fetched at image assembly as #476 says. | **(a)**: firmware ships with its driver, as IntelIwlwifi does, with nothing loose. Your call whether NgUbt's firmware is core or an optional package. |
-| **Q4** | HFP/HSP microphone (kernel#237)? | Park, kernel spike, or full. | **Park the whole ticket in E12.** E16 ships A2DP and AVRCP only. |
-| **Q5** | LE (#205, #217, #234) in this pass? | Yes, or later. | **Yes, as the last wave.** It is written without hardware and merges on green CI, but nothing in it is confirmed until someone uses LE peripherals. |
+| # | Question | Decision |
+|---|---|---|
+| Q1 | What loads NgL2cap, NgBtsocket and NgSocket? | `bluetoothd` calls `KextManagerLoadKextWithIdentifier` when the first controller arrives. |
+| Q2 | Virtual-HID transport compiled in or a kext? | `IOHIDUserDevice.kext` in nextbsd-kernel-extensions, loaded on request by `bluetoothd`, following HvHID. |
+| Q3 | Where does the Bluetooth firmware live? | `NgUbt.kext/Contents/Resources/firmware`, from the pinned linux-firmware, trimmed to `ibt-*` and `rtl_bt`. Core, so a laptop's built-in controller works out of the box. |
+| Q4 | HFP/HSP headset microphone? | **In E16**, after A2DP and AVRCP. A Bluetooth headset's microphone in a call (for example Jitsi in the browser) needs it. Kernel side is kernel#237, rewritten: wire the `sco` hook, fix `ng_ubt`'s voice alternate setting, add eSCO, as patch series on the NgHCI/NgUbt kexts. `bluetoothd` side is N9: the HFP Audio Gateway, with the microphone exposed through `virtual_oss`. CVSD narrowband first, then mSBC wideband. |
+| Q5 | LE in this pass? | **Yes.** Most keyboards and mice since about 2018 are LE-only, so HOGP is needed for them to pair at all. |
+| — | `/var/run/sdp` compatibility | None. Every FreeBSD Bluetooth binary is stripped. |
 
-Decided 2026-11-01: `bluetoothd` serves no `/var/run/sdp` compatibility protocol, and every FreeBSD Bluetooth binary is stripped. These replace the earlier questions on SDP compatibility and on which helpers to strip.
-
-## Ticket changes (wave 0)
+## Ticket changes
 
 The full table with reasons is in [Audit 1](E16-Audit-1-Ticket-Rework) §1.
 
@@ -120,37 +119,37 @@ The full table with reasons is in [Audit 1](E16-Audit-1-Ticket-Rework) §1.
     - #479 plans-page fix → this page.
   - **Answered:** #482.
   - **Won't do:** kernel#235, the NimBLE tee-node spike.
-- **Move to E12 whole:** kernel#232 and #233 (the Pi onboard radio, needs hardware), and kernel#237 if Q4 says park.
+- **Move to E12 whole:** kernel#232 and #233 (the Pi onboard radio, needs hardware).
 
 ### New tickets
 
 | Id | Repo | Title |
 |---|---|---|
-| N1 | nextbsd-kernel or nextbsd-kernel-extensions (Q2) | Virtual-HID transport `/dev/hidresource`: IOHIDUserDevice-shaped hidbus devices created from userland. Attach on a taskqueue, root-only, about 800–1000 lines |
+| N1 | nextbsd-kernel-extensions | Virtual-HID transport `/dev/hidresource`: IOHIDUserDevice-shaped hidbus devices created from userland. Attach on a taskqueue, root-only, about 800–1000 lines |
 | N2 | nextbsd-userland (libIOKit) | `IOHIDUserDevice` API: `CreateWithProperties`, `HandleReport`, get/set-report callbacks, dispatch queue, cancel |
 | N3 | nextbsd-kernel | IORegistry: publish every USB device as an `IOUSBHostDevice` with idVendor/idProduct, claimed or not |
 | N4 | nextbsd-userland | bluetoothd SDP client: HID descriptor, PnP ID and audio/AVRCP classes into the store at pair time |
 | N5 | nextbsd-userland | bluetoothd SDP server on PSM 1, with its own records registered in-process |
 | N6 | nextbsd-userland | bluetoothd Classic HID host: HIDP on PSM 0x11/0x13 into IOHIDUserDevice, working before login |
 | N7 | nextbsd-freebsd-compat | Strip every FreeBSD Bluetooth binary, rc script, config and man page from base (the table above); keep `libbluetooth`, `libsdp`, `virtual_oss` and `voss_bt.so` |
+| N9 | nextbsd-userland | bluetoothd HFP Audio Gateway: AT command layer, CVSD then mSBC, A2DP↔HFP switching, headset microphone as a `virtual_oss` input |
 | N8 | nextbsd-kernel-extensions | NgUbt: `KEXT_CATEGORY=hwdriver`, `KEXT_MATCH=required`, fix the vendor-less `0xFF/01/01` personality, and (if Q1 = b) add the upper kexts as libraries |
 
-## Waves
+## Execution order
 
-Each wave merges once existing CI passes. Tickets within a wave are independent. Nothing touches nextbsd-ci, and no ABI-changing kernel merge happens without the maintainer.
+No waves. Each PR merges as soon as existing CI passes, and the next one that depends on it starts straight away. Tracks in different repos run side by side. Order is HID first (keyboard and mouse, Classic and LE), then audio. Nothing touches nextbsd-ci, and no change to an existing kernel struct or SDK header merges without the maintainer.
 
-| Wave | Tickets | Hardware |
-|---|---|---|
-| 1. Foundations | N1, N3, N8, #476, #485, #206 | none needed |
-| 2. Building blocks | N2, #204, #210 | none needed |
-| 3. Controller | #207, #202 | radio to confirm |
-| 4. Classic core | #208, #209, N4, N5 | radio to confirm |
-| 5. Links and profiles | #213 → N6, #218 | radio to confirm |
-| 6. Completion | #211, #220, #219, then N7 (after #202, #209, #211, #219, N5 and N6 have merged) | radio to confirm (N7 none) |
-| 7. LE | #205 → #217, #234 | radio to confirm |
-| Not schedulable | #216 Magic devices, #232/#233 Pi radio, #237 HFP | needs a device |
+| Track | Order |
+|---|---|
+| nextbsd-kernel | N3 `IOUSBHostDevice` entries |
+| nextbsd-kernel-extensions | N8 NgUbt hardware-kext guard + #476 firmware in NgUbt → N1 `IOHIDUserDevice.kext` → #234 LE hardening → kernel#237 SCO/eSCO |
+| nextbsd-freebsd-compat | #485 `voss_bt.so` → (last) N7 strip every FreeBSD Bluetooth binary |
+| nextbsd-userland: libIOKit | N2 `IOHIDUserDevice` API |
+| nextbsd-userland: `bluetoothd` | #206 skeleton → #204 engine → #210 store → #207 adapter → #202 firmware → #209 security → #208 scan → N4 SDP client → N5 SDP server → #213 connect → N6 Classic HID host → #205 LE engine → #217 HOGP → #211 full CLI → #218 A2DP source → #220 AVRCP → #219 A2DP sink → N9 HFP gateway |
 
-Waves 1–2 are fully meaningful without a radio. Waves 3–7 can merge on green CI but stay unconfirmed until someone uses a radio. The cheapest first check after wave 3 is the ThinkPad T460s's Intel combo card: firmware loader → `ubt0` → `bluetooth status`. It is a hand check, not a ticket gate.
+When everything has merged, the full chain runs once (freebsd-src sync-fork `force`, then nvidia), and the maintainer rebuilds nextbsd-pkg and tests on a ThinkPad T460s (Intel 8260 combo card) with a Logitech keyboard and mouse and Beats Studio headphones.
+
+**Not scheduled** (needs a device to write): #216 Apple Magic Mouse/Trackpad leaf drivers; #232/#233 Pi onboard radio (E12).
 
 ## Accepted debt (unchanged)
 
