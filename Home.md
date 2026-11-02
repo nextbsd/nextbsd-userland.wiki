@@ -29,7 +29,7 @@ wiki holds the cross-cutting design that spans components.
   the #541 → #540 silent-boot path, and what to defer or close as won't-do.
 
 - [E16 Bluetooth — revised plan (Darwin shape)](E16-Bluetooth-Plan): epic
-  [nextbsd#473](https://github.com/nextbsd/nextbsd/issues/473); **draft, decisions Q1–Q7 open.** `bluetoothd` owns
+  [nextbsd#473](https://github.com/nextbsd/nextbsd/issues/473); **draft, decisions Q1–Q5 open.** `bluetoothd` and `bluetooth(8)` are the only Bluetooth userland (every FreeBSD Bluetooth binary stripped); `bluetoothd` owns
   SDP, pairing and the HID host with no FreeBSD helper daemons; Bluetooth HID through an `IOHIDUserDevice`-shaped
   virtual-HID transport into hidbus; the netgraph stack as kexts with NgUbt matched by IOKit. Built on four audits:
   [ticket rework](E16-Audit-1-Ticket-Rework) ·
