@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542).
 
-**Status: draft for the maintainer's review (2026-11-07). No tickets have been filed or changed yet.**
+**Status: draft; the maintainer's first decisions are recorded below (2026-11-07). No tickets have been filed or changed yet.**
 
 ## Goal
 
@@ -152,7 +152,7 @@ The maintainer's direction while this was groomed (2026-11-07):
 | D4 | bochs: same-mode, `NOCLEARMEM` setmode | same (vendored `tiny/bochs.c`) |
 | D5 | virtio-gpu first-frame handover (minimum 1–3 host frames black, then repaint) | same + nextbsd-kernel (`vtgpu`) |
 | D6 | VideoCore6KMS defers its display bind until first open (Pi never blanks) | nextbsd-kernel-extensions-graphics |
-| D7 *(optional)* | Deferred fbdev ("ADOPT"): the console stays on efifb until the first DRM master closes | same |
+| D7 *(dropped from E19)* | Deferred fbdev ("ADOPT"): the console stays on efifb until the first DRM master closes | same |
 | — | Correct the cause text in #272 | nextbsd |
 
 What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
@@ -181,11 +181,11 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 | U3 | `build.sh` comment fix (`org.nextbsd.getty`; no VT getty while loginwindow is loaded) | **pkgdemon/gershwin-desktop `main`** |
 | U4 | Gershwin `/init`: gate `[init]` output with `vlog`, and apply the #599 stdio fix | **pkgdemon/gershwin-desktop `main`** |
 | U5 | Greeter background matches the splash grey | **pkgdemon/gershwin-desktop `main`** (overlay) |
-| G1 | LoginWindow runs `Xorg … vt1 -background none -nolisten tcp` on NextBSD | pkgdemon/gershwin-components (branch: decision 3) |
+| G1 | LoginWindow runs `Xorg … vt1 -background none -nolisten tcp` on NextBSD | pkgdemon/gershwin-components (branch: open question B) |
 | G2 | LoginWindow sets the root before showing the panel | same |
 | S1 *(optional)* | A shutdown splash | nextbsd-userland + kernel |
 
-### Phase 4: graphical panic (nextbsd#410)
+### Phase 4: graphical panic (nextbsd#410) — DEFERRED to its own audit and plan
 
 | # | Ticket | Repo |
 |---|---|---|
@@ -212,25 +212,32 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 - **#371 item 1.**
   - → Superseded by the K2 acquire-paint. It must not become a forced blank redraw.
 
-## Open decisions for the maintainer
+## Decisions (maintainer, 2026-11-07)
 
-1. **Licence:** reimplement the pexpert/vc_progress and panic UI under BSD-2-Clause, keeping xnu's names, op values and algorithms (recommended)? Or port xnu files literally under APSL 2.0 (never into GPL kexts)?
-2. **Grey:** the mockup's `#8d8d92` or Darwin's `#bfbfbf`? Should the greeter root be that flat grey, or keep "Abstract Blue"?
-3. **LoginWindow branch:** the ISO builds gershwin-components from **`dev`**. Should G1/G2 land on the fork's `dev`, or should the workflow switch the component forks to `main`? Their `main` branches are far behind.
-4. **Hang behaviour:** spin forever as Darwin does (recommended; `-v` is the diagnostic path), or time out to text?
-5. **Escape keys:**
-   - Should a keypress before getty drop the splash? Darwin: no.
-   - In the loader, honour only keys held at entry (most Mac-like), or keep a 2 s silent window?
-6. **Text-mode cases:** serial in ConOut or `boot_serial` → no splash (this also covers IPMI/AMT serial servers)? BIOS boots → text only? Recommended yes to both.
-7. **AMD:** is a 1–3 s frozen (not black) spinner during amdgpu init acceptable? Do we want D7 (deferred fbdev) at all?
-8. **Panic:**
-   - auto-restart after about 5 s (recommended) or halt;
-   - whether a keypress reveals the text;
-   - the image's wording, languages and theme (follow the boot style?);
-   - whether PU-5 (the i915 backport) is in E19 or deferred;
-   - the report directory (`/Local/Library/Logs/DiagnosticReports` or `CrashReporter`);
-   - whether `debug=0x100` is the user-facing switch.
-9. **Gershwin gate:** fix the colour heuristic (U2, recommended), or keep the splash at 64 colours or fewer?
+1. **Licence: not a blocker; port from xnu where it helps.**
+   - NextBSD does ship GPL kernel modules. In nextbsd-kernel-extensions-graphics, vc4 and v3d are GPL-2.0-only and bochs is GPL-2.0-or-later, alongside drm-kmod's MIT/GPL mix.
+   - The only rule: APSL code lives in nextbsd-kernel (the kernel proper, which already carries APSL files) and is never copied into a GPL kext.
+   - drm.ko already reaches the kernel through by-name eventhandlers (the `iokit_drm.c` contract), so the GPL kexts never link the APSL code.
+   - Apple's images (spinner, logo, panic art) are still never copied.
+2. **The grey matches Gershwin's loginwindow.** The exact colour is open question A.
+3. **All Gershwin and component work goes in the maintainer's prototype forks only:** pkgdemon/gershwin-desktop, pkgdemon/gershwin-components and so on. No upstream PRs. The branch for components is open question B.
+4. **A hang spins forever,** as on Darwin. `-v` is the diagnostic path.
+5. **No keypress ever drops the splash.**
+   - Base ISO and images: the only drop to the console is getty starting (TextScreen, clear to black).
+   - Gershwin: the splash **never** goes to a console. It ends only when the display server takes the screen.
+6. **No splash when a serial console is attached** (UART in ConOut, `comconsole`, or `boot_serial`). This also keeps CI on today's path.
+   - **BIOS and i386 are out of scope.** There is no i386 image and BIOS boots stay plain text, with no extra work.
+7. **The panic screen (Phase 4, nextbsd#410) is deferred** until it gets its own audit and plan. [Audit 5](E19-Audit-5-Panic-Screen) is kept as input for that. E19 focuses on the graphical boot. Only the panic *hooks* in K5 stay, so a panic still drops the splash to text.
+
+## Still open
+
+- **A. Exact grey.** loginwindow has no grey of its own today. Its full screen is the Workspace desktop picture "Abstract Blue". The fallback solid colour is `#5F6770` (slate). The login panel is `#F2F2F2`. Options:
+  1. Use `#5F6770` for both the splash and the loginwindow root, so they match exactly.
+  2. Use Darwin's boot grey `#BFBFBF`, and have loginwindow set the root to it before loading the picture.
+  3. Use the mockup's `#8D8D92`, handled the same way as 2.
+- **B. Component branch.** The Gershwin ISO builds pkgdemon/gershwin-components from its **`dev`** branch (`GERSHWIN_BRANCH=dev`). G1/G2 land either on that fork's `dev`, or the ISO switches to the fork's `main`.
+- **C. AMD.** On some AMD GPUs the driver takes 1–3 s to initialise. The splash stays on screen but the spinner stops moving for that time. Is that acceptable?
+- **D7 (deferred fbdev)** is dropped from E19. Intel is zero-black without it.
 
 ## After approval
 
