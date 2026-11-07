@@ -180,9 +180,9 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 | U2 | Gate: don't mistake the splash for the greeter | **pkgdemon/gershwin-desktop `main`** |
 | U3 | `build.sh` comment fix (`org.nextbsd.getty`; no VT getty while loginwindow is loaded) | **pkgdemon/gershwin-desktop `main`** |
 | U4 | Gershwin `/init`: gate `[init]` output with `vlog`, and apply the #599 stdio fix | **pkgdemon/gershwin-desktop `main`** |
-| U5 | Greeter background matches the splash grey | **pkgdemon/gershwin-desktop `main`** (overlay) |
+| U5 | *(folded into G2)* | — |
 | G1 | LoginWindow runs `Xorg … vt1 -background none -nolisten tcp` on NextBSD | pkgdemon/gershwin-components (branch: open question B) |
-| G2 | LoginWindow sets the root before showing the panel | same |
+| G2 | LoginWindow on NextBSD paints the root solid `#5F6770` before showing the panel, never the desktop picture at the greeter (exact match with the splash) | same |
 | S1 *(optional)* | A shutdown splash | nextbsd-userland + kernel |
 
 ### Phase 4: graphical panic (nextbsd#410) — DEFERRED to its own audit and plan
@@ -237,10 +237,13 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 
 ## Still open
 
-- **A. Exact grey.** On the maintainer's ISO, loginwindow shows a grey full-screen background (the blue wallpaper appears only on the desktop after login).
-  - LoginWindow's `--set-background` helper (`LoginWindow.m:609-660`, pkgdemon/gershwin-components `dev`) uses the desktop picture if it loads. Otherwise it falls back to the Workspace `backcolor` `#5F6770`, or to `#F2F2F2` when the prefs file is missing.
-  - Reading the code alone said "Abstract Blue". That was wrong for the real ISO, so a fallback is being hit.
-  - `grep "Desktop background" /var/log/LoginWindow.log` on the ISO shows which branch is taken and the exact grey. The splash uses that colour.
+- **Grey = `#5F6770`, decided.** This is the solid colour LoginWindow paints over the whole screen at the greeter.
+  - Source: the `desktopinfo.backcolor` (0.372, 0.403, 0.439) in gershwin-system's `org.gnustep.Workspace.plist`.
+  - It is drawn by `renderDesktopBackground` (`LoginWindow.m:819-840`, pkgdemon/gershwin-components `dev`) as a 1×1 root pixmap. `XAllocColor` on TrueColor gives exactly `5F 67 70`.
+  - **The transition must be an exact match.** The splash background, X's inherited frame and LoginWindow's root are the same pixels. At handoff only the cube and spinner go away, and the 400×370 login panel (`#F2F2F2`) appears, as on macOS.
+  - G2 therefore becomes: on NextBSD, LoginWindow sets the root to this solid colour **before** the panel is shown, and never puts the desktop picture behind the greeter.
+  - Both sides use the colour as 8-bit integers, so no rounding can drift. The plist value and the loader/kernel `grey` style must change together.
+
 - **Where the hardware still forces a flash** (from [audit 3](E19-Audit-3-DRM-Takeover)):
   - **virtio-gpu VMs:** the spec-mandated device reset costs 1–3 host frames.
   - **Older AMD APUs and discrete AMD, and radeon:** a full modeset.
