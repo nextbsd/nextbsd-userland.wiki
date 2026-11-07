@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542).
 
-**Status: approved 2026-11-07; tickets filed (see the end of this page).**
+**Status: implemented 2026-11-07. Every Phase 0–3 ticket is merged except the Gershwin package-list step (#616 U1/U5), which waits on nextbsd-pkg. Awaiting the maintainer's hardware tests.** User guide: [Boot Screen](https://github.com/nextbsd/nextbsd/wiki/Boot-Screen).
 
 ## Goal
 
