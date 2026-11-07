@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542).
 
-**Status: draft; the maintainer's first decisions are recorded below (2026-11-07). No tickets have been filed or changed yet.**
+**Status: approved 2026-11-07; tickets filed (see the end of this page).**
 
 ## Goal
 
@@ -250,6 +250,27 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
   - **NVIDIA:** once, when X starts and the NVKMS modeset runs.
   - Intel, newer AMD APUs, bochs, the Pi (after D6), and the boot phase on NVIDIA can be flash-free.
 
-## After approval
+## Filed (2026-11-07)
 
-Rescope #272 and #371 and expand #410. File the Phase 0–4 tickets as sub-issues of #542 (nextbsd-org repos), plus the fork tickets U1–U5 and G1–G2. No ABI-changing merges. CI passes as-is throughout, with no new tests and no marker changes.
+All are sub-issues of [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542).
+
+| Plan id | Ticket |
+|---|---|
+| K1 pexpert core | nextbsd/nextbsd-kernel#407 |
+| K2 vc_progress spinner + splash painter | nextbsd/nextbsd-kernel#408 |
+| K3 vt repoint without clearing | nextbsd/nextbsd-kernel#409 |
+| K4 release triggers | nextbsd/nextbsd-kernel#410 |
+| K5 text drop + panic hooks | nextbsd/nextbsd-kernel#371 (rescoped) |
+| K7 Pi kernel-only splash | nextbsd/nextbsd-kernel#411 |
+| L1–L4 loader | nextbsd/nextbsd-freebsd-compat#77, #78, #79, #80 |
+| B1 `NextBSD-bootloader` | nextbsd/nextbsd-pkg#44 |
+| B2 `NextBSD-bootloader-gershwin` | nextbsd/nextbsd-pkg#45 |
+| O1 overlays | nextbsd/nextbsd-overlays#33 |
+| D1–D4, D6 drm-kmod / drivers | nextbsd/nextbsd-kernel-extensions-graphics#110–#114 |
+| DRM tracking (corrected cause) | nextbsd/nextbsd#272 (rescoped) |
+| U1–U4 Gershwin ISO (pkgdemon/gershwin-desktop `main`) | nextbsd/nextbsd#616 |
+| G1–G2 LoginWindow (pkgdemon/gershwin-components `dev`) | nextbsd/nextbsd#617 |
+| Phase 4 panic | nextbsd/nextbsd#410 (parked) |
+| Prerequisites | nextbsd/nextbsd#599, nextbsd-userland#494, #495 |
+
+D5 (virtio-gpu) and D7 (deferred fbdev) are not filed. **The first target is the drivers that can be flash-free now:** i915, amdgpu with DCN ≥ 3.0, bochs, the Pi, and the boot phase on NVIDIA. virtio-gpu, older AMD, radeon, NVIDIA at X start and vboxvideo get their own follow-up tickets after the maintainer has booted Intel and tested natively.

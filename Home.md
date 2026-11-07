@@ -38,7 +38,7 @@ wiki holds the cross-cutting design that spans components.
   [audio & firmware](E16-Audit-4-Audio-Firmware).
 
 - [E19 Graphical boot experience — plan (Darwin shape)](E19-Graphical-Boot-Plan): epic
-  [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542); **draft for review.** A normal boot is graphical from the loader to
+  [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542); **approved 2026-11-07; tickets filed.** A normal boot is graphical from the loader to
   getty or loginwindow: a `black` or `grey` splash with a kernel `vc_progress` spinner, the console repointed (never blanked) when
   the GPU driver attaches, released by `KD_GRAPHICS`/DRM master (loginwindow) or `TIOCSCTTY` (getty); `-v`/`-s` stay text. xnu's
   `PE_Video`/`PE_initialize_console` model in the in-kernel IOKit, the `NextBSD-bootloader`/`-gershwin` style packages, and a Darwin-style
