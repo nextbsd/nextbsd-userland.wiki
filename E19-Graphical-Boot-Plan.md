@@ -185,7 +185,7 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 | G2 | LoginWindow on NextBSD paints the root solid `#5F6770` before showing the panel, never the desktop picture at the greeter (exact match with the splash) | same |
 | S1 *(optional)* | A shutdown splash | nextbsd-userland + kernel |
 
-### Phase 4: graphical panic (nextbsd#410) — DEFERRED to its own audit and plan
+### Phase 4: graphical panic — MOVED to its own epic, [nextbsd#620](https://github.com/nextbsd/nextbsd/issues/620) (E35, audit pending)
 
 | # | Ticket | Repo |
 |---|---|---|
@@ -227,7 +227,7 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
    - Gershwin: the splash **never** goes to a console. It ends only when the display server takes the screen.
 6. **No splash when a serial console is attached** (UART in ConOut, `comconsole`, or `boot_serial`). This also keeps CI on today's path.
    - **BIOS and i386 are out of scope.** There is no i386 image and BIOS boots stay plain text, with no extra work.
-7. **The panic screen (Phase 4, nextbsd#410) is deferred** until it gets its own audit and plan. [Audit 5](E19-Audit-5-Panic-Screen) is kept as input for that. E19 focuses on the graphical boot. Only the panic *hooks* in K5 stay, so a panic still drops the splash to text.
+7. **The panic screen (Phase 4, nextbsd#410) moved to its own epic, E35 (nextbsd#620),** until it gets its own audit and plan. [Audit 5](E19-Audit-5-Panic-Screen) is kept as input for that. E19 focuses on the graphical boot. Only the panic *hooks* in K5 stay, so a panic still drops the splash to text.
 
 ## Decisions (maintainer, 2026-11-07, second round)
 
@@ -272,7 +272,7 @@ All are sub-issues of [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/54
 | POC fork: G1–G2 LoginWindow (pkgdemon/gershwin-components `dev`) | nextbsd/nextbsd#617 |
 | Gershwin backport of #616 (gershwin-desktop + gershwin-developer `dev`) | nextbsd/nextbsd#618 (blocked by #616) |
 | Gershwin backport of #617 (gershwin-components `dev`) | nextbsd/nextbsd#619 (blocked by #617) |
-| Phase 4 panic | nextbsd/nextbsd#410 (parked) |
+| Phase 4 panic | moved to E35 nextbsd/nextbsd#620 (with #410) |
 | Prerequisites | nextbsd/nextbsd#599, nextbsd-userland#494, #495 |
 
 D5 (virtio-gpu) and D7 (deferred fbdev) are not filed. **The first target is the drivers that can be flash-free now:** i915, amdgpu with DCN ≥ 3.0, bochs, the Pi, and the boot phase on NVIDIA. virtio-gpu, older AMD, radeon, NVIDIA at X start and vboxvideo get their own follow-up tickets after the maintainer has booted Intel and tested natively.
