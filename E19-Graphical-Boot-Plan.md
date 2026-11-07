@@ -268,8 +268,10 @@ All are sub-issues of [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/54
 | O1 overlays | nextbsd/nextbsd-overlays#33 |
 | D1–D4, D6 drm-kmod / drivers | nextbsd/nextbsd-kernel-extensions-graphics#110–#114 |
 | DRM tracking (corrected cause) | nextbsd/nextbsd#272 (rescoped) |
-| U1–U4 Gershwin ISO (pkgdemon/gershwin-desktop `main`) | nextbsd/nextbsd#616 |
-| G1–G2 LoginWindow (pkgdemon/gershwin-components `dev`) | nextbsd/nextbsd#617 |
+| POC fork: U1–U5 Gershwin ISO (pkgdemon/gershwin-desktop `main`, gershwin-developer `dev`) | nextbsd/nextbsd#616 |
+| POC fork: G1–G2 LoginWindow (pkgdemon/gershwin-components `dev`) | nextbsd/nextbsd#617 |
+| Gershwin backport of #616 (gershwin-desktop + gershwin-developer `dev`) | nextbsd/nextbsd#618 (blocked by #616) |
+| Gershwin backport of #617 (gershwin-components `dev`) | nextbsd/nextbsd#619 (blocked by #617) |
 | Phase 4 panic | nextbsd/nextbsd#410 (parked) |
 | Prerequisites | nextbsd/nextbsd#599, nextbsd-userland#494, #495 |
 
