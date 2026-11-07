@@ -1,0 +1,237 @@
+# E19: Graphical boot experience — plan (Darwin shape)
+
+Epic: [nextbsd/nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542).
+
+**Status: draft for the maintainer's review (2026-11-07). No tickets have been filed or changed yet.**
+
+## Goal
+
+A normal boot (not `-v`, not `-s`) is fully graphical, the way macOS boots:
+
+- The loader paints the splash first: a solid background, the NextBSD cube centred, and a 12-spoke spinner.
+- From the loader onward, the screen shows no text and not one black frame.
+- The splash survives the GPU driver attaching. The console **repoints** to the new framebuffer instead of clearing.
+- The splash ends only at one of two points:
+  - **getty boots:** getty claims the console, the screen clears to black on purpose, and the login prompt appears.
+  - **loginwindow boots:** the display server takes the screen with the splash still on it, and loginwindow draws over it.
+- `boot -v` and `boot -s` give a plain text console, exactly as today. CI boots `-v`, so **CI passes as-is**.
+
+There are two styles, from the [quiet-console mockups](https://pkgdemon.github.io/nextbsd-quiet-console-plan.html?v=20260704) §7:
+
+| Style | Look | Used by |
+|---|---|---|
+| `black` (mockup 4) | black background, white spinner | getty boots: the regular nextbsd/nextbsd ISO and images, amd64 and Raspberry Pi |
+| `grey` (mockup 2) | grey background, dark spinner | the Gershwin/loginwindow ISO, **amd64 only** |
+
+The maintainer's direction: **do it the Darwin way and take whatever xnu offers.** FreeBSD's vt(4), gfx_fb and panic code stay only as plumbing underneath.
+
+Five read-only audits sit behind this plan:
+
+1. [The loader splash](E19-Audit-1-Loader-Splash): the boot.efi-shaped loader, the text choke point, the handoff record, and the CI contract.
+2. [The kernel graphics console](E19-Audit-2-Kernel-Console): xnu's `PE_Video`, `PE_initialize_console` and `vc_progress`, checked against source, and their port into NextBSD's IOKit.
+3. [DRM/KMS takeover, driver by driver](E19-Audit-3-DRM-Takeover): which GPUs can be truly zero-black and which can only redraw.
+4. [getty and loginwindow handoff](E19-Audit-4-Getty-Loginwindow-Handoff): release triggers, Xlibre `-background none`, the Gershwin ISO wiring, and the style packages.
+5. [The graphical panic screen](E19-Audit-5-Panic-Screen): the modern Darwin flow of panic log, auto-restart and "restarted because of a problem".
+
+## How Darwin does it (verified in xnu-12377 and IOGraphics-600)
+
+1. **One record describes the screen.** `PE_Video` holds base, geometry, `v_display` (graphics or text) and scale. The booter fills it; everything else reads it.
+2. **The text console is off in graphics mode** (`gc_enable(FALSE)`). Nothing clears the screen in order to draw text.
+3. **The kernel draws the spinner** (`vc_progress`). It spins only while the console is acquired in graphics mode.
+4. **The handover never clears.**
+   - IOBootNDRV is the "driverless" framebuffer built from `PE_Video`. The console has an owner from the first instant.
+   - When the real driver starts, IOFramebuffer paints the boot image into the new VRAM. Only then does it swap the console record, atomically under the spinner's lock (`kPEReleaseScreen`, `kPEEnableScreen`, `kPERefreshBootGraphics`).
+   - On Macs the GPU driver usually adopts the firmware mode, so the panel never blanks.
+5. **The splash ends when someone takes the screen.**
+   - WindowServer opening IOFramebuffer sends `kPEReleaseScreen`, which keeps the pixels.
+   - A text console sends `kPETextScreen`.
+   - Root not found shows the "no root" icon.
+   - `-v` and `-s` set text mode from the booter.
+6. **Panic.** Modern macOS saves the panic log, restarts by itself, and says "your computer restarted because of a problem". The old multilingual "You need to restart" bitmap was dropped in 10.8.
+
+## Shape on NextBSD
+
+```
+ loader (boot.efi role)          kernel pexpert layer (in-kernel IOKit)           userland
+ ─────────────────────           ──────────────────────────────────────           ────────
+ v_display = GRAPHICS|TEXT  ──▶  PE_Video ◀─ cninit (EFI/VBE metadata; Pi: fbd)
+ paints bg + cube + spinner      PE_initialize_console(op)  ops 1–9 = xnu values
+ swallows all loader text        vc_progress spinner (callout, own spin lock)
+ boot_video record + logo ─────▶ kernel copy of the splash (repaint source)
+                                        ▲  BaseAddressChange / Disable / Enable
+                                 vt(4) = text backend; vt_replace_backend reports
+                                 efifb ──▶ drm fbdev (pre-filled, never blanked)
+                                        │
+                                 ReleaseScreen ◀── KD_GRAPHICS / first DRM master ◀── Xorg vt1 -background none
+                                 TextScreen    ◀── TIOCSCTTY on the splash VT     ◀── getty (login_tty)
+                                 text          ◀── mountroot/geli prompt, panic
+```
+
+## What the audits found that changes the picture
+
+- **#272's diagnosis is partly wrong** (audits 2 and 3).
+  - Aperture removal is a no-op on NextBSD: nothing registers an aperture, so efifb is never torn out. drm-kmod only *freezes* it with `FB_FLAG_NOWRITE`, which would also freeze a spinner.
+  - The black frames are vt(4) habits, not hardware. `vt_fb_init` blanks, `vt_drmfb_init` blanks, base `virtio_gpu` allocates a zeroed buffer, and vt's first full redraw paints over the loader's pixels.
+- **i915 (the T460s) already adopts the firmware mode** in drm-kmod 6.12: inherited state, unconditional fastset, BIOS framebuffer pinned at the same offset. Zero-black needs only console-glue patches. One `drm.debug` boot on the T460s confirms fastset.
+- **The Raspberry Pi 5 has no loader and no UEFI** (`kernel8.img` is loaded directly). The kernel must paint the whole splash from a compiled-in image and compiled-in env.
+  - The Pi *does* blank today: VideoCore6KMS autoloads and its bind cycles HDMI.
+  - The fix is to defer that bind until something opens the display.
+- **The splash can be dropped too early.** Upstream vt drops it on any first open of the tty. Both the ISO's `/init` (`exec >/dev/console`) and Xorg's ttyv0 probe would trip that. The release must key on `TIOCSCTTY` / `KD_GRAPHICS`, never on open.
+- **Today LoginWindow runs Xorg with no VT argument.** X lands on ttyv1 and vt repaints to black before X starts. Adding `vt1 -background none` fixes this on modesetting + glamor at a matching mode.
+- **The loader ships inside `NextBSD-freebsd-compat`** and is built by **nextbsd-freebsd-compat**, so loader C patches live there.
+  - Today the stock `splash=` default probably prints "Loading splash ok" and ships the FreeBSD logo to the kernel on every UEFI boot. Retire it.
+- **The loader reads `loader.conf.d` in unsorted directory order.** Exactly one file may set the style.
+- **CI stays on today's path by construction.** QEMU's firmware lists the UART in ConOut, so "serial in ConOut ⇒ text" keeps the loader byte-identical. CI also boots `-v`. This is inferred from the banner reaching serial before `console=comconsole`; the first loader PR's CI log confirms it.
+- **The Gershwin ISO's sources.** It is assembled from **pkgdemon/gershwin-desktop `main`** (`targets/nextbsd/`), but `GERSHWIN_BRANCH=dev` builds LoginWindow from **pkgdemon/gershwin-components `dev`** and LoginWindow.sh from pkgdemon/gershwin-system `dev`.
+  - LoginWindow shows its panel *before* setting the root, and the root is "Abstract Blue", not the splash grey.
+  - The gate's "more than 64 colours" test would pass on the splash itself.
+  - The Gershwin `/init` has its own copy of the #599 console leak.
+- **Panic drawing works today only on a vt-owned framebuffer.**
+  - That covers efifb, the Pi fbd, and i915 fbdev at a getty prompt.
+  - Under Xlibre nothing drawn through vt shows. drm-kmod's `drm_panic` is built but inert (the LinuxKPI `kmsg_dump` stub), and no driver has `get_scanout_buffer`.
+- **Licensing.**
+  - xnu's `video_console.c`, `pe_init.c` and the panic code are APSL 2.0: usable, but file-level copyleft and GPL-incompatible.
+  - IOGraphics files carry APSL 1.1 headers.
+  - Apple's spinner, logo and panic images are artwork and must never be copied.
+
+## Decisions folded in
+
+The maintainer's direction while this was groomed (2026-11-07):
+
+- **The style is a loader variable, `bootsplash_style` = `black` | `grey`.** The kernel reads only the kenv value.
+  - `loader.conf.d` stays the mechanism. It already carries `nextbsd.conf` and the ISO's `zz-live.conf`, and it works on both the live ISO (baked into the ISO's `/boot`) and disk images.
+  - A Darwin-style Boot.plist doesn't fit the live CD. EFI NVRAM would persist on someone else's machine.
+- **Base sets no style; unset means `black`.** This is the built-in default in the loader's Lua and in the kernel.
+- **Two packages.**
+  - **`NextBSD-bootloader`**: the loader split out of `NextBSD-freebsd-compat`, plus the splash assets. It is part of the core set.
+  - **`NextBSD-bootloader-gershwin`**: depends on it and ships only `/boot/loader.conf.d/bootsplash.conf` with `bootsplash_style="grey"`.
+  - The Gershwin ISO installs the second package, and `pkg delete` reverts to black. No path is shared, so there are no pkg conflicts.
+  - On the Pi the bootloader package does nothing; the kernel's black default applies.
+- **Gershwin testing happens in pkgdemon/gershwin-desktop `main`** (`targets/nextbsd/`), amd64 only. Later it moves to gershwin-desktop/gershwin-desktop `dev`, as small PRs and only when the maintainer asks.
+  - Those PRs must not pull in upstream's FreeBSD pkg repo or D-Bus pieces.
+- **The Pi uses the base ISO** with `black` and getty.
+
+## Plan
+
+### Phase 0: prerequisites (ready now)
+
+- **nextbsd#599**: the ISO `/init` stops handing the console to launchd.
+- **nextbsd-userland#494**: launchd owns the syslog sockets (the `login` line).
+- **nextbsd-userland#495**: the launchd/libxpc shims stop printing to stderr.
+- **nextbsd-kernel#371**: rescoped.
+  - Item 1 (blank redraw at vt init) is **superseded** by K2's acquire-paint.
+  - Items 2–4 become K5.
+- **Measurements** (the maintainer runs these on hardware):
+  - an i915 fastset log on the T460s (`drm.debug=0x4`);
+  - whether NVIDIA's boot path leaves efifb scanning out;
+  - whether arm64 QEMU/UTM has a GOP at all (the sources disagree).
+
+### Phase 1: black splash from the loader to getty (amd64 VM and Pi)
+
+| # | Ticket | Repo |
+|---|---|---|
+| K1 | pexpert console core: `pexpert.h` (`PE_Video`, ops 1–9 with xnu values), `iokit_platform.c` building `PE_state.video` at `cninit`, the graphics/text decision, and an `initialize_screen` state machine | nextbsd-kernel |
+| K2 | `video_console`: the `vc_progress` spinner (3 alpha frames × 4 rotations, 12 steps a second, save-under, `v_flush`), the kernel splash copy plus a compiled-in cube, and the AcquireScreen paint | nextbsd-kernel |
+| K7 | Pi: kernel-only splash entry (`bootsplash_style` in `rpi5.env`, `PE_Video` from `bcm2835_fbd`) | nextbsd-kernel |
+| L1 | Loader boot-video mode: decide `v_display` once at entry; GRAPHICS swallows all loader text at `efi_cons_putchar` into a replay ring; Esc shows it; serial in ConOut, `-v`, `-s` or BIOS mean TEXT | nextbsd-freebsd-compat |
+| L2 | Loader `gfx.fb_fill_rgb` (GOP VideoFill) and skip a redundant GOP SetMode | nextbsd-freebsd-compat |
+| L3 | Loader splash painter (Lua): style table, centred cube at 1×/2×, spinner frame 0 | nextbsd-freebsd-compat |
+| L4 | The `boot_video` handoff record (the `Boot_Video` shape plus splash geometry); the logo in `MODINFOMD_SPLASH`; drop "Loading splash ok" and the `splash=` trigger | nextbsd-freebsd-compat + nextbsd-kernel header |
+| B1 | Split `NextBSD-bootloader` out of `NextBSD-freebsd-compat`; the base tarball and nextbsd-ci stay untouched | nextbsd-pkg |
+| B2 | `NextBSD-bootloader-gershwin` (data only) | nextbsd-pkg |
+| O1 | Base `nextbsd.conf`: `splash=""`, `shutdown_splash=""`, and a "never set `bootsplash_style` here" comment | nextbsd-overlays |
+
+### Phase 2: survive the GPU driver attach
+
+| # | Ticket | Repo |
+|---|---|---|
+| K3 | vt(4) as the backend. `vt_replace_backend` runs Disable → `vd_init` without blank → BaseAddressChange + repaint → postswitch (modeset) → Enable. `vt_deallocate` sends Disable and drops the pointer. Base `virtio_gpu` pre-fills | nextbsd-kernel |
+| D1 | drm-kmod console contract: no blank in `vt_drmfb_init`, events by name (the `iokit_drm.c` pattern), `fb_info_print` only under `bootverbose` | nextbsd-kernel-extensions-graphics `graphics/drm-kmod-patches/` |
+| D2 | Pre-fill the fbdev buffer before its first scanout; synchronous damage flush | same |
+| D3 | The freeze becomes a Disable/Enable pair; i915 freezes only when it doesn't reuse the BIOS framebuffer | same |
+| D4 | bochs: same-mode, `NOCLEARMEM` setmode | same (vendored `tiny/bochs.c`) |
+| D5 | virtio-gpu first-frame handover (minimum 1–3 host frames black, then repaint) | same + nextbsd-kernel (`vtgpu`) |
+| D6 | VideoCore6KMS defers its display bind until first open (Pi never blanks) | nextbsd-kernel-extensions-graphics |
+| D7 *(optional)* | Deferred fbdev ("ADOPT"): the console stays on efifb until the first DRM master closes | same |
+| — | Correct the cause text in #272 | nextbsd |
+
+What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
+
+| GPU | Best achievable |
+|---|---|
+| i915 gen7+ | zero black |
+| amdgpu APU with DCN ≥ 3.0 | zero black (spinner pauses 1–3 s) |
+| amdgpu dGPU, older APUs | one blank, then an immediate redraw |
+| radeon | must blank |
+| NVIDIA | boot is zero-black; display-server start must blank |
+| bochs | zero black |
+| virtio-gpu | 1–3 frames |
+| vboxvideo | immediate redraw |
+| Pi (D6) | zero black |
+
+### Phase 3: hand off to getty and loginwindow
+
+| # | Ticket | Repo |
+|---|---|---|
+| K4 | Release triggers. `KD_GRAPHICS` on the splash VT or the first DRM master → `kPEReleaseScreen` (keep pixels, stop spinner). `TIOCSCTTY` on the splash VT → `kPETextScreen` (clear to black, reset the text buffer). A plain open never drops the splash. Serial getty / `boot_serial` → no splash | nextbsd-kernel + a drm-kmod patch |
+| K5 | Text-drop and panic hooks (nextbsd-kernel#371 items 2–4 reworked): `PE_enter_text_console` before the mountroot/geli prompts; `PE_panic_console` in `vpanic` and in `trap_fatal` on amd64 **and arm64**; muted `uprintf` dropped | nextbsd-kernel (update #371) |
+| K6 *(optional)* | An `IOFramebuffer` console entry in the IORegistry (`ioreg -c IOFramebuffer`) | nextbsd-kernel |
+| U1 | `targets/nextbsd/pkglist.txt` lists `NextBSD-bootloader-gershwin` | **pkgdemon/gershwin-desktop `main`** |
+| U2 | Gate: don't mistake the splash for the greeter | **pkgdemon/gershwin-desktop `main`** |
+| U3 | `build.sh` comment fix (`org.nextbsd.getty`; no VT getty while loginwindow is loaded) | **pkgdemon/gershwin-desktop `main`** |
+| U4 | Gershwin `/init`: gate `[init]` output with `vlog`, and apply the #599 stdio fix | **pkgdemon/gershwin-desktop `main`** |
+| U5 | Greeter background matches the splash grey | **pkgdemon/gershwin-desktop `main`** (overlay) |
+| G1 | LoginWindow runs `Xorg … vt1 -background none -nolisten tcp` on NextBSD | pkgdemon/gershwin-components (branch: decision 3) |
+| G2 | LoginWindow sets the root before showing the panel | same |
+| S1 *(optional)* | A shutdown splash | nextbsd-userland + kernel |
+
+### Phase 4: graphical panic (nextbsd#410)
+
+| # | Ticket | Repo |
+|---|---|---|
+| PU-1 | Panic policy (non-verbose boots only; `debug=0x100` / `kern.panic_ui=0` force text); `panicui_claim` in traps and `vpanic`; quiet auto-restart | nextbsd-kernel |
+| PU-2 | NextBSD panic artwork (multilingual, 1×/2×) plus a PNG→RLE tool | nextbsd-kernel |
+| PU-3 | `kern_panicui.c` renderer, vt provider, and a `kern.panicui.test` sysctl | nextbsd-kernel |
+| PU-4 | drm_panic plane registration without `kmsg_dump` | drm-kmod-patches |
+| PU-5 / PU-6 *(large, maybe E12)* | i915 / amdgpu `get_scanout_buffer` backports (a panic under Xlibre shows the image) | drm-kmod-patches |
+| PP-1…PP-4 *(optional chain)* | `org.nextbsd.panic-info` EFI variable written before drawing; `kern.previous_panic`; `org.nextbsd.DumpPanic` report; the "restarted because of a problem" notice on getty and in loginwindow; Pi fallback | nextbsd-kernel, nextbsd-userland |
+
+## Where the audits disagreed, and what this plan picks
+
+- **When the splash ends for getty.**
+  - Audit 2 used `vtterm_opened`. Audit 4 showed that both `/init` and Xorg's probe open ttyv0 first.
+  - → `TIOCSCTTY` on the splash VT (K4).
+- **Kenv unset.**
+  - Audit 2 offered "unset = text". The package design needs "unset = black".
+  - → black. CI is unaffected because it boots `-v` and its ConOut lists the serial port.
+- **Where the splash image comes from.**
+  - The loader paints from the PNG. The kernel keeps a copy, from the loader's `MODINFOMD_SPLASH` or compiled in.
+  - → Both are generated from **one source asset**, so they are pixel-identical. The compiled-in copy is mandatory for the Pi and BIOS.
+- **drm-kmod source.** The build pins `freebsd/drm-kmod` tag `drm_v6.12.85_3` (`build.yml:90`).
+  - → Patches go in `drm-kmod-patches/` (audit 3), not into the unused `nextbsd/drm-kmod` fork.
+- **#371 item 1.**
+  - → Superseded by the K2 acquire-paint. It must not become a forced blank redraw.
+
+## Open decisions for the maintainer
+
+1. **Licence:** reimplement the pexpert/vc_progress and panic UI under BSD-2-Clause, keeping xnu's names, op values and algorithms (recommended)? Or port xnu files literally under APSL 2.0 (never into GPL kexts)?
+2. **Grey:** the mockup's `#8d8d92` or Darwin's `#bfbfbf`? Should the greeter root be that flat grey, or keep "Abstract Blue"?
+3. **LoginWindow branch:** the ISO builds gershwin-components from **`dev`**. Should G1/G2 land on the fork's `dev`, or should the workflow switch the component forks to `main`? Their `main` branches are far behind.
+4. **Hang behaviour:** spin forever as Darwin does (recommended; `-v` is the diagnostic path), or time out to text?
+5. **Escape keys:**
+   - Should a keypress before getty drop the splash? Darwin: no.
+   - In the loader, honour only keys held at entry (most Mac-like), or keep a 2 s silent window?
+6. **Text-mode cases:** serial in ConOut or `boot_serial` → no splash (this also covers IPMI/AMT serial servers)? BIOS boots → text only? Recommended yes to both.
+7. **AMD:** is a 1–3 s frozen (not black) spinner during amdgpu init acceptable? Do we want D7 (deferred fbdev) at all?
+8. **Panic:**
+   - auto-restart after about 5 s (recommended) or halt;
+   - whether a keypress reveals the text;
+   - the image's wording, languages and theme (follow the boot style?);
+   - whether PU-5 (the i915 backport) is in E19 or deferred;
+   - the report directory (`/Local/Library/Logs/DiagnosticReports` or `CrashReporter`);
+   - whether `debug=0x100` is the user-facing switch.
+9. **Gershwin gate:** fix the colour heuristic (U2, recommended), or keep the splash at 64 colours or fewer?
+
+## After approval
+
+Rescope #272 and #371 and expand #410. File the Phase 0–4 tickets as sub-issues of #542 (nextbsd-org repos), plus the fork tickets U1–U5 and G1–G2. No ABI-changing merges. CI passes as-is throughout, with no new tests and no marker changes.

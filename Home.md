@@ -37,6 +37,18 @@ wiki holds the cross-cutting design that spans components.
   [virtual HID prior art](E16-Audit-3-Virtual-HID-Prior-Art) ·
   [audio & firmware](E16-Audit-4-Audio-Firmware).
 
+- [E19 Graphical boot experience — plan (Darwin shape)](E19-Graphical-Boot-Plan): epic
+  [nextbsd#542](https://github.com/nextbsd/nextbsd/issues/542); **draft for review.** A normal boot is graphical from the loader to
+  getty or loginwindow: a `black` or `grey` splash with a kernel `vc_progress` spinner, the console repointed (never blanked) when
+  the GPU driver attaches, released by `KD_GRAPHICS`/DRM master (loginwindow) or `TIOCSCTTY` (getty); `-v`/`-s` stay text. xnu's
+  `PE_Video`/`PE_initialize_console` model in the in-kernel IOKit, the `NextBSD-bootloader`/`-gershwin` style packages, and a Darwin-style
+  panic flow. Built on five audits:
+  [loader splash](E19-Audit-1-Loader-Splash) ·
+  [kernel console](E19-Audit-2-Kernel-Console) ·
+  [DRM takeover](E19-Audit-3-DRM-Takeover) ·
+  [getty/loginwindow handoff](E19-Audit-4-Getty-Loginwindow-Handoff) ·
+  [panic screen](E19-Audit-5-Panic-Screen).
+
 - [E21 FreeBSD module → kext conversion — plan](E21-FreeBSD-Module-Kext-Conversion-Plan): epic
   [nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546). Which modules stay in the kernel and which become kexts, splitting
   the graphics drivers into their own repo by license, a kernel SDK boundary, data-driven kext
