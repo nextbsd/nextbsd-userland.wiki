@@ -229,15 +229,23 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
    - **BIOS and i386 are out of scope.** There is no i386 image and BIOS boots stay plain text, with no extra work.
 7. **The panic screen (Phase 4, nextbsd#410) is deferred** until it gets its own audit and plan. [Audit 5](E19-Audit-5-Panic-Screen) is kept as input for that. E19 focuses on the graphical boot. Only the panic *hooks* in K5 stay, so a panic still drops the splash to text.
 
+## Decisions (maintainer, 2026-11-07, second round)
+
+- **Component branch:** LoginWindow work (G1/G2) lands on **pkgdemon/gershwin-components `dev`**, the branch the ISO builds.
+- **AMD:** the 1–3 s spinner pause is acceptable *only* on amdgpu. Everywhere else the spinner keeps moving.
+- **The hard requirement is no flicker:** never a black flash on screen. Where hardware forces one, it is listed below so it can be measured and attacked, not hidden.
+
 ## Still open
 
-- **A. Exact grey.** loginwindow has no grey of its own today. Its full screen is the Workspace desktop picture "Abstract Blue". The fallback solid colour is `#5F6770` (slate). The login panel is `#F2F2F2`. Options:
-  1. Use `#5F6770` for both the splash and the loginwindow root, so they match exactly.
-  2. Use Darwin's boot grey `#BFBFBF`, and have loginwindow set the root to it before loading the picture.
-  3. Use the mockup's `#8D8D92`, handled the same way as 2.
-- **B. Component branch.** The Gershwin ISO builds pkgdemon/gershwin-components from its **`dev`** branch (`GERSHWIN_BRANCH=dev`). G1/G2 land either on that fork's `dev`, or the ISO switches to the fork's `main`.
-- **C. AMD.** On some AMD GPUs the driver takes 1–3 s to initialise. The splash stays on screen but the spinner stops moving for that time. Is that acceptable?
-- **D7 (deferred fbdev)** is dropped from E19. Intel is zero-black without it.
+- **A. Exact grey.** On the maintainer's ISO, loginwindow shows a grey full-screen background (the blue wallpaper appears only on the desktop after login).
+  - LoginWindow's `--set-background` helper (`LoginWindow.m:609-660`, pkgdemon/gershwin-components `dev`) uses the desktop picture if it loads. Otherwise it falls back to the Workspace `backcolor` `#5F6770`, or to `#F2F2F2` when the prefs file is missing.
+  - Reading the code alone said "Abstract Blue". That was wrong for the real ISO, so a fallback is being hit.
+  - `grep "Desktop background" /var/log/LoginWindow.log` on the ISO shows which branch is taken and the exact grey. The splash uses that colour.
+- **Where the hardware still forces a flash** (from [audit 3](E19-Audit-3-DRM-Takeover)):
+  - **virtio-gpu VMs:** the spec-mandated device reset costs 1–3 host frames.
+  - **Older AMD APUs and discrete AMD, and radeon:** a full modeset.
+  - **NVIDIA:** once, when X starts and the NVKMS modeset runs.
+  - Intel, newer AMD APUs, bochs, the Pi (after D6), and the boot phase on NVIDIA can be flash-free.
 
 ## After approval
 
