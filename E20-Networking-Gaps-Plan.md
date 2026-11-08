@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543).
 
-**Status: approved 2026-11-08. Every ticket below has been rewritten or filed, and the epic is ready for implementation.**
+**Status: approved 2026-11-08. Every ticket below has been rewritten or filed, and the epic is ready for implementation.** #433 (live hostname) was closed by the maintainer: `scutil --set ComputerName` is treated as working.
 
 ## Goal
 
@@ -40,7 +40,6 @@ Proposed-ticket names like N1 are local to each audit, so the Source column maps
 | Ticket | Source | What | Size |
 |---|---|---|---|
 | [#432](https://github.com/nextbsd/nextbsd-userland/issues/432) | Audit 4 | `wlan scan` waits for completion (the sleep is `src/WLAN/wlan.c:202`) | small |
-| [#433](https://github.com/nextbsd/nextbsd-userland/issues/433) | Audit 4 | mDNS follows renames, including default-named services | small |
 | [#572](https://github.com/nextbsd/nextbsd-userland/issues/572) | Audit 3 N1 | `scutil --renew` | small |
 | [#573](https://github.com/nextbsd/nextbsd-userland/issues/573) | Audit 3 N2 | `scutil --proxy` | small |
 | [#427](https://github.com/nextbsd/nextbsd-userland/issues/427) | Audit 1 #427a | `SCPreferencesApplyChanges`, `scutil --prefs apply` | small |
@@ -69,7 +68,7 @@ Proposed-ticket names like N1 are local to each audit, so the Source column maps
 ## Order
 
 ```
-Start any time:     #431 · #432 · #433 · #572 · #573
+Start any time:     #431 · #432 · #572 · #573
 
 Preferences:        #427 ──> #568
                     #571 (any time)
@@ -99,7 +98,7 @@ Last:               #571 + #568 ──> #480 ──> #570
 
 ## Decisions (accepted 2026-11-08)
 
-The maintainer accepted every recommendation, and the tickets are written for them. Item 11 is a check the maintainer still has to run.
+The maintainer accepted every recommendation, and the tickets are written for them.
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -113,7 +112,6 @@ The maintainer accepted every recommendation, and the tickets are written for th
 | 8 | Is REACH worth about 3k lines with no in-tree consumer? | Keep it, last in the epic. Parking it is reasonable |
 | 9 | Port post-10.9 `ipconfig` commands? | `getdhcpduid` with #424, leave `getra` out |
 | 10 | WPA-Enterprise with no CA or server name given | Fail closed, with `--no-verify-server` as an explicit opt-out |
-| 11 | #433 live check: `sudo scutil --set ComputerName x; tail -5 /var/log/hostnamed.stderr; hostname` on a current image | Run it once. The rewritten #433 stands either way, and a failure would add a follow-up |
 
 #480 and #570 are the last code in the epic, apart from #575.
 
