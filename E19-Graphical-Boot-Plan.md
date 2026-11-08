@@ -225,6 +225,7 @@ What each GPU can achieve (details in [audit 3](E19-Audit-3-DRM-Takeover)):
 5. **No keypress ever drops the splash.**
    - Base ISO and images: the only drop to the console is getty starting (TextScreen, clear to black).
    - Gershwin: the splash **never** goes to a console. It ends only when the display server takes the screen.
+   - **Amended 2026-11-07 (third round):** the startup keys held at power-on are the exception, as on a Mac. Command-V (Windows-V on a PC keyboard) or V boots verbose, Command-S or S boots single-user, and Esc stops at the loader prompt. The loader reads them once at entry, before the splash is drawn, so the keys choose a text boot instead of dropping a running splash ([compat#85](https://github.com/nextbsd/nextbsd-freebsd-compat/issues/85), patch 0015).
 6. **No splash when a serial console is attached** (UART in ConOut, `comconsole`, or `boot_serial`). This also keeps CI on today's path.
    - **BIOS and i386 are out of scope.** There is no i386 image and BIOS boots stay plain text, with no extra work.
 7. **The panic screen (Phase 4, nextbsd#410) moved to its own epic, E35 (nextbsd#620),** until it gets its own audit and plan. [Audit 5](E19-Audit-5-Panic-Screen) is kept as input for that. E19 focuses on the graphical boot. Only the panic *hooks* in K5 stay, so a panic still drops the splash to text.
