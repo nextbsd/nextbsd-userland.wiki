@@ -49,6 +49,14 @@ wiki holds the cross-cutting design that spans components.
   [getty/loginwindow handoff](E19-Audit-4-Getty-Loginwindow-Handoff) ·
   [panic screen](E19-Audit-5-Panic-Screen).
 
+- [E20 Networking gaps — plan (Darwin shape)](E20-Networking-Gaps-Plan): epic
+  [nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543); **audited 2026-11-08, awaiting maintainer decisions.** The rest of
+  IPConfiguration, DHCPv6, DNS, `scutil` and `ipconfig`, WPA-Enterprise and live hostname changes, at the 10.9.5 baseline. Built on four audits:
+  [service model](E20-Audit-1-Service-Model) ·
+  [DHCPv6, DNS and ipconfig](E20-Audit-2-DHCPv6-DNS-ipconfig) ·
+  [scutil and SPI](E20-Audit-3-scutil-SPI) ·
+  [wland and hostname](E20-Audit-4-Wland-Hostname).
+
 - [E21 FreeBSD module → kext conversion — plan](E21-FreeBSD-Module-Kext-Conversion-Plan): epic
   [nextbsd#546](https://github.com/nextbsd/nextbsd/issues/546). Which modules stay in the kernel and which become kexts, splitting
   the graphics drivers into their own repo by license, a kernel SDK boundary, data-driven kext
