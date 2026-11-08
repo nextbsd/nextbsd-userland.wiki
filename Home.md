@@ -50,7 +50,7 @@ wiki holds the cross-cutting design that spans components.
   [panic screen](E19-Audit-5-Panic-Screen).
 
 - [E20 Networking gaps — plan (Darwin shape)](E20-Networking-Gaps-Plan): epic
-  [nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543); **audited 2026-11-08, awaiting maintainer decisions.** The rest of
+  [nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543); **approved 2026-11-08; tickets rewritten.** The rest of
   IPConfiguration, DHCPv6, DNS, `scutil` and `ipconfig`, WPA-Enterprise and live hostname changes, at the 10.9.5 baseline. Built on four audits:
   [service model](E20-Audit-1-Service-Model) ·
   [DHCPv6, DNS and ipconfig](E20-Audit-2-DHCPv6-DNS-ipconfig) ·
