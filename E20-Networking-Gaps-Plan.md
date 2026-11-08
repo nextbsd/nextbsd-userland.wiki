@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543).
 
-**Status: approved 2026-11-08. Every ticket below has been rewritten or filed, and the epic is ready for implementation.** #433 (live hostname) was closed by the maintainer: `scutil --set ComputerName` is treated as working.
+**Status: approved 2026-11-08. Every ticket below has been rewritten or filed, and the epic is ready for implementation.**
 
 ## Goal
 
@@ -31,7 +31,7 @@ No ticket needs a kernel ABI change.
 - **`--renew` needs no RPC.** At 10.9 it is a dynamic-store notify on `State:/Network/Interface/<if>/RefreshConfiguration`.
 - **Apple's `scutil --prefs commit` doesn't apply.** #427 said it did. `apply` is a separate verb and only `--set` does both.
 - **#480 is not a prerequisite for #423 or #426,** and link events stay under the service model. What goes is the no-service DHCP fallback and the MAC-derived ID.
-- **#433 is mostly not reproducible from source.** CI shows the kernel hostname and `<name>.local` following live. The verified defect is that mDNS never calls `mDNS_ConfigChanged`, so default-named services keep the old name.
+- **`hostname` and the new `.local` name already change live.** A test on a running image on 2026-11-08 confirmed it from a Mac. Default-named Bonjour services keep the old name, and peers keep resolving the old `.local` name. #433 fixes those two.
 
 ## Final ticket list
 
@@ -40,6 +40,7 @@ Proposed-ticket names like N1 are local to each audit, so the Source column maps
 | Ticket | Source | What | Size |
 |---|---|---|---|
 | [#432](https://github.com/nextbsd/nextbsd-userland/issues/432) | Audit 4 | `wlan scan` waits for completion (the sleep is `src/WLAN/wlan.c:202`) | small |
+| [#433](https://github.com/nextbsd/nextbsd-userland/issues/433) | Audit 4, live test 2026-11-08 | default-named Bonjour services and the old `.local` name follow a rename | small |
 | [#572](https://github.com/nextbsd/nextbsd-userland/issues/572) | Audit 3 N1 | `scutil --renew` | small |
 | [#573](https://github.com/nextbsd/nextbsd-userland/issues/573) | Audit 3 N2 | `scutil --proxy` | small |
 | [#427](https://github.com/nextbsd/nextbsd-userland/issues/427) | Audit 1 #427a | `SCPreferencesApplyChanges`, `scutil --prefs apply` | small |
@@ -68,7 +69,7 @@ Proposed-ticket names like N1 are local to each audit, so the Source column maps
 ## Order
 
 ```
-Start any time:     #431 · #432 · #572 · #573
+Start any time:     #431 · #432 · #433 · #572 · #573
 
 Preferences:        #427 ──> #568
                     #571 (any time)
