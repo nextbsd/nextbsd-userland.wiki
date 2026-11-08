@@ -1,6 +1,6 @@
 # Audit 04: E20 Wi-Fi daemon and live hostname (#431, #432, #433)
 
-> Audit for the [E20 plan](E20-Networking-Gaps-Plan), 2026-11-08. Read-only research. Proposed-ticket names such as N1 are local to this audit; the plan has the final list and settles where audits differ.
+> Audit for the [E20 plan](E20-Networking-Gaps-Plan), 2026-11-08. Read-only research. The plan has the final ticket list.
 
 > Audit for the E20 Networking gaps epic (nextbsd/nextbsd#543), 2026-11-08. Read-only: nothing was edited, commented on, triggered or SSHed into. No build or run of downloaded source.
 
@@ -31,15 +31,13 @@ Labels: **[V]** verified in source, with path:line. **[I]** inference or design 
 
 2. **[V] One #433 defect is real and verifiable from source: renamed Bonjour *service* names don't follow.** mDNSResponder's live path sets `m->hostlabel`/`m->nicelabel` and calls `mDNS_SetFQDN` (`src/mDNSResponder/mDNSPosix/mDNSConfigStore.c:355-380`). It never calls `mDNS_ConfigChanged`, the only caller on the Posix path being SIGHUP's `Reconfigure` (`mDNSPosix/PosixDaemon.c:121`). `mDNS_ConfigChanged` is what reaches `udsserver_handle_configchange`, which renames auto-named services (`mDNSShared/uds_daemon.c:3208-3230`, via `PosixDaemon.c:92-94`). Darwin's path does call it: `mDNSMacOSXNetworkChanged` → `mDNS_ConfigChanged` (`mDNSResponder-522.92.1/mDNSMacOSX/mDNSMacOSX.c:7855`). Result: `<name>.local` follows but every service registered with the default name keeps the old name, which is the third bullet of #433's Done-when.
 
-3. **[V] #431's "Root-only, as PSKs are today" is false.** Known networks are written by `SCPreferencesCommitChanges`, which opens the file `0644` unconditionally (`src/libSystemConfiguration/SCPreferences.c:597`) under a `0755` directory (`SCPreferences.c:222-226`). The comment at `src/WLAN/airport.c:321-323` says "wland's caller chmods the prefs directory", but nothing under `src/WLAN` chmods anything except its own wpa_ctrl socket (`wpa_ctrl.c:94`), and `org.nextbsd.wland.plist` sets no `Umask`. `wland.8:197` states "The file is mode 0600 and root-owned", which does not match. **PSKs are world-readable today.** New ticket **N1** (§5) fixes this and #431 must build on it instead of copying the pattern.
+3. **[V] `wpa_supplicant` already has EAP; no base build change is needed for #431.** `MK_WPA_SUPPLICANT_EAPOL` defaults on (`share/mk/src.opts.mk:193`), and NextBSD's `WORLD_FLAGS` do not disable it or OpenSSL (`nextbsd-freebsd-compat/.github/workflows/build.yml:34-36`). The build defines `EAP_PEAP`, `EAP_TTLS`, `EAP_TLS`, `EAP_MSCHAPv2`, `EAP_MD5`, `EAP_GTC`, `IEEE8021X_EAPOL` (`usr.sbin/wpa/Makefile.inc` `.if ${MK_WPA_SUPPLICANT_EAPOL}`; `usr.sbin/wpa/wpa_supplicant/Makefile`), with `CONFIG_TLS=openssl`, `EAP_TLS_OPENSSL` and `PKCS12_FUNCS` (`usr.sbin/wpa/Makefile.crypto`, `Makefile.inc`). PEAP/MSCHAPv2, EAP-TTLS and EAP-TLS are all in the shipped binary. wland execs `/usr/sbin/wpa_supplicant` from base (`src/WLAN/wland.c:94,288-290`). One runtime dependency: MSCHAPv2 needs MD4, which in OpenSSL 3.5.6 is a legacy-provider digest. `wpa_supplicant` loads the legacy provider itself (`contrib/wpa/src/crypto/crypto_openssl.c:193-199,322-326`), and base builds the provider (`secure/lib/libcrypto/modules/legacy`). **[I]** It should be installed at the image's `ossl-modules` path, but I could not check a built image.
 
-4. **[V] `wpa_supplicant` already has EAP; no base build change is needed for #431.** `MK_WPA_SUPPLICANT_EAPOL` defaults on (`share/mk/src.opts.mk:193`), and NextBSD's `WORLD_FLAGS` do not disable it or OpenSSL (`nextbsd-freebsd-compat/.github/workflows/build.yml:34-36`). The build defines `EAP_PEAP`, `EAP_TTLS`, `EAP_TLS`, `EAP_MSCHAPv2`, `EAP_MD5`, `EAP_GTC`, `IEEE8021X_EAPOL` (`usr.sbin/wpa/Makefile.inc` `.if ${MK_WPA_SUPPLICANT_EAPOL}`; `usr.sbin/wpa/wpa_supplicant/Makefile`), with `CONFIG_TLS=openssl`, `EAP_TLS_OPENSSL` and `PKCS12_FUNCS` (`usr.sbin/wpa/Makefile.crypto`, `Makefile.inc`). PEAP/MSCHAPv2, EAP-TTLS and EAP-TLS are all in the shipped binary. wland execs `/usr/sbin/wpa_supplicant` from base (`src/WLAN/wland.c:94,288-290`). One runtime dependency: MSCHAPv2 needs MD4, which in OpenSSL 3.5.6 is a legacy-provider digest. `wpa_supplicant` loads the legacy provider itself (`contrib/wpa/src/crypto/crypto_openssl.c:193-199,322-326`), and base builds the provider (`secure/lib/libcrypto/modules/legacy`). **[I]** It should be installed at the image's `ossl-modules` path, but I could not check a built image.
+4. **[V] The sleep #432 refers to is one line in the `wlan` CLI, not the daemon.** `src/WLAN/wlan.c:202`: `(void)sleep(3);`. wland already refreshes its cache on `CTRL-EVENT-SCAN-RESULTS` (`src/WLAN/supplicant.c:452-453`) and has no sleep for scans. The ticket's mention of "before wland reads results" is imprecise: wland does not wait, the CLI does. The fix is on the CLI side plus one small wland counter.
 
-5. **[V] The sleep #432 refers to is one line in the `wlan` CLI, not the daemon.** `src/WLAN/wlan.c:202`: `(void)sleep(3);`. wland already refreshes its cache on `CTRL-EVENT-SCAN-RESULTS` (`src/WLAN/supplicant.c:452-453`) and has no sleep for scans. The ticket's mention of "before wland reads results" is imprecise: wland does not wait, the CLI does. The fix is on the CLI side plus one small wland counter.
+5. **[V] #431's "write the matching `network={ … }` block" contradicts wland's design.** wland starts `wpa_supplicant` with an empty config and injects every network over the control socket (`src/WLAN/wland.c:228-266`, `src/WLAN/supplicant.h:7-20`). The rewritten ticket uses `SET_NETWORK`, as `supplicant_connect` does.
 
-6. **[V] #431's "write the matching `network={ … }` block" contradicts wland's design.** wland starts `wpa_supplicant` with an empty config and injects every network over the control socket (`src/WLAN/wland.c:228-266`, `src/WLAN/supplicant.h:7-20`). The rewritten ticket uses `SET_NETWORK`, as `supplicant_connect` does.
-
-7. **[V] No kernel ABI changes in any of these three tickets.** All MIG changes are additions to `wlan.defs`, whose only MIG client is `src/WLAN/wlan.c` (Gershwin shells out to the CLI, `wlan.c:33-37`). Note that `wlan.defs:10-16` and `wlan_mig_types.h:10-15` still say MIG out-of-line data is broken in this kernel; configd has used OOL since nextbsd#354 (`src/configd/configd.c:266-273`, commit 043c7ba). The comment is stale. **[I]** Stay inline for this work; message sizes fit (`mach_service.c:42` allows 8 KiB) and credentials shouldn't be in OOL pages anyway.
+6. **[V] No kernel ABI changes in any of these three tickets.** All MIG changes are additions to `wlan.defs`, whose only MIG client is `src/WLAN/wlan.c` (Gershwin shells out to the CLI, `wlan.c:33-37`). Note that `wlan.defs:10-16` and `wlan_mig_types.h:10-15` still say MIG out-of-line data is broken in this kernel; configd has used OOL since nextbsd#354 (`src/configd/configd.c:266-273`, commit 043c7ba). The comment is stale. **[I]** Stay inline for this work; message sizes fit (`mach_service.c:42` allows 8 KiB) and credentials shouldn't be in OOL pages anyway.
 
 ---
 
@@ -47,10 +45,9 @@ Labels: **[V]** verified in source, with path:line. **[I]** inference or design 
 
 | Ticket | Verdict | Why | Depends on |
 |---|---|---|---|
-| userland#431 WPA-Enterprise | **split** into N1 (secret store, PSK fix) and a rewritten #431 | Finding 3 needs fixing first; the MIG/CLI/trust scope is large but one coherent ticket | #431 → N1 |
+| userland#431 WPA-Enterprise | **needs edits** | The MIG/CLI/trust scope is large but one coherent ticket | — |
 | userland#432 scan completion | **needs edits** | Claim true, location corrected, timeout and autojoin defaults added | — |
 | userland#433 hostname live | **needs edits**, one maintainer check (D1) | Restated as cause and change: mDNS config-change call; live confirmation first | — (see §4 ordering with #427) |
-| N1 (new) `wland` PSK file mode | **new** | Security fix, independently shippable | — |
 
 ---
 
@@ -177,7 +174,7 @@ Static service files keep their own instance names; the hostname the records res
 
 ---
 
-## 4. Userland#431 — WPA-Enterprise, and new N1
+## 4. Userland#431 — WPA-Enterprise
 
 ### Claims, against current main
 
@@ -185,8 +182,7 @@ Static service files keep their own instance names; the hostname the records res
 |---|---|---|
 | `scan` lists 802.1X networks | True | `[V] supplicant.c:78-79`, `wlan.c:67` |
 | `connect` only knows PSK and open | True | `[V] wlan.c:281-311`, `wland_mig.c:159-197`, `supplicant.c:305-325` (no PSK → `key_mgmt NONE`, which turns an enterprise connect into a failing open association) |
-| Write a `network={ key_mgmt=WPA-EAP … }` block | Contradicts wland's design | `[V]` Finding 6; use `SET_NETWORK` |
-| Store creds in known-networks plist, root-only as PSKs are | **False** | `[V]` Finding 3 |
+| Write a `network={ key_mgmt=WPA-EAP … }` block | Contradicts wland's design | `[V]` Finding 5; use `SET_NETWORK` |
 | EAP-TLS needs cert and key paths | True | `[V]` `PKCS12_FUNCS`, `EAP_TLS_OPENSSL` in `usr.sbin/wpa/Makefile.*` |
 
 ### wpa_supplicant and the three EAP methods
@@ -205,13 +201,13 @@ Static service files keep their own instance names; the hostname the records res
 - **[V]** TTLS inner methods are PAP, CHAP, MSCHAP, MSCHAPv2 and EAP (`EAPClientProperties.h:198-203`, `eapttls_plugin.c:97-105`); see the defaults table for the default.
 - **[V]** wpa_supplicant 2.11 accepts PEM, PKCS#12, `hash://server/sha256/...` pinning (`tls_openssl.c:536`), and reports `CTRL-EVENT-EAP-TLS-CERT-ERROR`, `CTRL-EVENT-EAP-PEER-CERT` (`wpa_ctrl.h:46,50,60`).
 
-**Recommended Darwin-closest default that is feasible.** Keep wland as the sole author of the supplicant's networks and store configuration in a Darwin-shaped dictionary (`AuthenticationProperties` keys) inside the known-network entry; put secrets in the N1 file; verify the server by default, and because there is no UI to prompt, *fail closed* when no trust anchor is given instead of Darwin's prompt.
+**Recommended Darwin-closest default that is feasible.** Keep wland as the sole author of the supplicant's networks and store configuration in a Darwin-shaped dictionary (`AuthenticationProperties` keys) inside the known-network entry, keeping secrets there as PSKs are; verify the server by default, and because there is no UI to prompt, *fail closed* when no trust anchor is given instead of Darwin's prompt.
 
 ### Defaults
 
 | Decision | Recommended | Basis |
 |---|---|---|
-| Where secrets go | N1 secrets file, `0600` under a `0700` directory, separate from the known-networks plist | `[V]` Bluetooth precedent `src/Bluetooth/keystore.h:22`; `[I]` better than `0600` after the fact, see N1 |
+| Where secrets go | The known-network entry, the same way PSKs are stored | `[V]` no keychain on NextBSD (`wland.8:181-197`) |
 | Config schema | Darwin key names inside `AuthenticationProperties` | `[V]` `EAPOLClientProfile.c:55`, `EAPClientProperties.h` |
 | Server certificate check | On by default, matching Darwin | `[V]` `EAPTLSUtil.c:1630-1632` |
 | No trust anchor given | `wlan connect` refuses with a message naming `--ca-cert`/`--server-name`; `--no-verify-server` opts out, stored as `TLSVerifyServerCertificate=false` (decision D2) | `[I]`; Darwin would prompt (no UI here) |
@@ -230,30 +226,12 @@ Static service files keep their own instance names; the hostname the records res
 | Refuse open-fallback | `wlan connect` with no passphrase against a scanned 802.1X network returns an error instead of `key_mgmt NONE` | `[V]` `supplicant.c:319-325` |
 | Does MIG affect anything else | No. Single client, `wlan.c`; bluetooth has its own `.defs` | `[V]` grep |
 
-### N1 — proposed body (nextbsd-userland)
-
-```markdown
-**Problem.** wland's known-networks plist, which holds Wi-Fi passphrases in plaintext, is created mode `0644` (`src/libSystemConfiguration/SCPreferences.c:597`) in a `0755` directory, so any local user can read every remembered PSK. `src/WLAN/airport.c:321-323` says wland's caller tightens this, but nothing does. `wland.8` documents the file as `0600`.
-
-**Darwin reference.** No equivalent: on Darwin these live in the keychain (eap8021x-180 `EAPClientProperties.h:47`). NextBSD has no keychain; this is the same accepted debt as Bluetooth link keys (`src/Bluetooth/keystore.h:22`).
-
-**Change.**
-- Keep non-secret known-network data (`AutoJoin`, `LastUsed`) in `org.nextbsd.wland.plist`.
-- Move secrets to `/Local/Library/Preferences/SystemConfiguration/org.nextbsd.wland/keys.plist`: wland creates the directory `0700` before the first write and chmods the file `0600` after commit. (The `0700` directory means there is no window where a fresh `0644` file is readable, which the Bluetooth `chmod`-after-commit path has.)
-- On first load, migrate any `PSK` values from the old plist into the new file and remove them from the old one.
-- Correct the comments in `airport.c`, `airport.h`, `supplicant.h` and the wiki's Wireless Networking page and `wland.8` so they describe the real storage.
-
-**Depends on.** Nothing.
-
-**Done when.** After connecting to a WPA2-PSK network the passphrase isn't readable by a non-root user, existing remembered networks still autojoin after an upgrade, and the wiki and `wland.8` describe the file correctly. Existing CI passes as is.
-```
-
 ### #431 — proposed body
 
 ```markdown
 **Problem.** WPA-Enterprise (802.1X) networks can't be joined. `wlan scan` lists them, but `wlan connect` only knows PSK and open networks, and with no passphrase it would try an open association (`src/WLAN/supplicant.c:319-325`).
 
-**Darwin reference.** eap8021x-180 `EAP8021X.fproj/EAPClientProperties.h` (`AcceptEAPTypes`, `UserName`, `OuterIdentity`, `TTLSInnerAuthentication`, `TLSTrustedServerNames`, `TLSVerifyServerCertificate`) and `EAPOLClientProfile.c:55` (`AuthenticationProperties`); `EAPTLSUtil.c:1263-1280,1630-1676` for trust defaults; `eapttls_plugin.c:319-321` for the TTLS default inner method. Darwin holds credentials in the keychain and runs `eapolclient`; NextBSD has neither, so wland drives `wpa_supplicant` (already built with `EAP_PEAP`, `EAP_TTLS`, `EAP_TLS`, `EAP_MSCHAPv2`) and stores secrets in the wland keys file from N1.
+**Darwin reference.** eap8021x-180 `EAP8021X.fproj/EAPClientProperties.h` (`AcceptEAPTypes`, `UserName`, `OuterIdentity`, `TTLSInnerAuthentication`, `TLSTrustedServerNames`, `TLSVerifyServerCertificate`) and `EAPOLClientProfile.c:55` (`AuthenticationProperties`); `EAPTLSUtil.c:1263-1280,1630-1676` for trust defaults; `eapttls_plugin.c:319-321` for the TTLS default inner method. Darwin holds credentials in the keychain and runs `eapolclient`; NextBSD has neither, so wland drives `wpa_supplicant` (already built with `EAP_PEAP`, `EAP_TTLS`, `EAP_TLS`, `EAP_MSCHAPv2`) and stores secrets the way it stores PSKs.
 
 **Change.**
 - Append a `wlan_connect_eap` routine to `wlan.defs` taking the EAP type (13 TLS, 21 TTLS, 25 PEAP), TTLS inner method, identity, anonymous identity, password, CA certificate path, trusted server name, client certificate and key paths, key passphrase, and a flag for `--no-verify-server`. `wlan_connect` is unchanged. Keep arguments inline fixed-size arrays (well under `WLAN_RPC_BUFSZ`).
@@ -261,14 +239,14 @@ Static service files keep their own instance names; the hostname the records res
 - Server verification is on by default. With no `--ca-cert` and no `--server-name` and no `--no-verify-server`, refuse with an error naming those options. `--server-name` maps to `domain_suffix_match`. `--ca-cert` accepts a PEM path or `hash://server/sha256/<hex>`.
 - wland injects the network with `SET_NETWORK` (`key_mgmt WPA-EAP`, `eap`, `identity`, `anonymous_identity`, `password`, `phase2`, `ca_cert`, `domain_suffix_match`, `client_cert`, `private_key`, `private_key_passwd`) over the existing control socket, in place of the 256-byte `cmd` buffer. Never log password values.
 - `wlan connect` refuses an 802.1X network (from the scan cache) with no `--eap` options instead of attempting an open association.
-- Store each enterprise network's configuration in its known-network entry as an `AuthenticationProperties` dictionary using Darwin's key names plus `org.nextbsd.TLSCACertificatePath` / `…ClientCertificatePath` / `…PrivateKeyPath`; store the password and key passphrase in the wland keys file. `try_autojoin` rebuilds enterprise networks from these.
+- Store each enterprise network's configuration in its known-network entry as an `AuthenticationProperties` dictionary using Darwin's key names plus `org.nextbsd.TLSCACertificatePath` / `…ClientCertificatePath` / `…PrivateKeyPath`; store the password and key passphrase in the same entry, as PSKs are. `try_autojoin` rebuilds enterprise networks from these.
 - Handle `CTRL-EVENT-EAP-FAILURE` and `CTRL-EVENT-EAP-TLS-CERT-ERROR` in `supplicant_pump_events` and log a clear message in `wland.stderr`.
 - Refuse a private key file that is group- or world-readable.
 - Update `wlan(8)`, `wland(8)`, and the wiki's Wireless Networking page; remove the WPA-Enterprise limit there.
 
 Out of scope: EAP-FAST and EAP-AKA/SIM, trust-on-first-use prompts, and certificate enrolment or storage in any store other than files the user gives by path.
 
-**Depends on.** N1 (secrets file). No kernel or base change: `wpa_supplicant` from base already has the EAP methods.
+**Depends on.** Nothing. No kernel or base change: `wpa_supplicant` from base already has the EAP methods.
 
 **Done when.** `wlan connect` can join PEAP/MSCHAPv2, EAP-TTLS and EAP-TLS networks; the network is remembered and rejoins at boot without re-entering credentials; a server that doesn't match the given CA or name is rejected; a network that has been connected once works after a reboot. Existing `wlan connect <ssid> [pass]` behaviour is unchanged. Existing CI passes as is.
 ```
@@ -277,7 +255,6 @@ Out of scope: EAP-FAST and EAP-AKA/SIM, trust-on-first-use prompts, and certific
 
 ## 5. Too big for one ticket, and ABI
 
-- **#431 is split** into N1 and the rewritten #431. N1 is a security fix worth doing regardless of the 802.1X work.
 - **#431's MIG and CLI are one ticket.** The two are inseparable: a routine with no CLI front-end, or the reverse, would be dead code.
 - **No ticket here needs a kernel ABI change.** `wpa_supplicant`, `net80211`, MIG on a user-space service. No maintainer sign-off for ABI.
 

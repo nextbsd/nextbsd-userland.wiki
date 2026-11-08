@@ -32,7 +32,6 @@ No ticket needs a kernel ABI change.
 - **Apple's `scutil --prefs commit` doesn't apply.** #427 said it did. `apply` is a separate verb and only `--set` does both.
 - **#480 is not a prerequisite for #423 or #426,** and link events stay under the service model. What goes is the no-service DHCP fallback and the MAC-derived ID.
 - **#433 is mostly not reproducible from source.** CI shows the kernel hostname and `<name>.local` following live. The verified defect is that mDNS never calls `mDNS_ConfigChanged`, so default-named services keep the old name.
-- **Saved Wi-Fi PSKs are world-readable.** `org.nextbsd.wland.plist` is created `0644` under a `0755` directory, and `wland.8` says `0600`. Found from source; fixed by a new ticket ahead of #431.
 
 ## Final ticket list
 
@@ -40,7 +39,6 @@ Proposed-ticket names like N1 are local to each audit and collide, so this table
 
 | Plan name | Source | What | Size |
 |---|---|---|---|
-| WLAN-SECRETS (new) | Audit 4 N1 | root-only secrets file for wland, PSK migration | small |
 | #432 | Audit 4 | `wlan scan` waits for completion (the sleep is `src/WLAN/wlan.c:202`) | small |
 | #433 | Audit 4 | mDNS follows renames, including default-named services | small |
 | RENEW (new) | Audit 3 N1 | `scutil --renew` | small |
@@ -71,8 +69,7 @@ Proposed-ticket names like N1 are local to each audit and collide, so this table
 ## Order
 
 ```
-Start any time:     WLAN-SECRETS ──> #431
-                    #432 · #433 · RENEW · PROXY
+Start any time:     #431 · #432 · #433 · RENEW · PROXY
 
 Preferences:        #427a ──> #427b
                     SPI (any time)
