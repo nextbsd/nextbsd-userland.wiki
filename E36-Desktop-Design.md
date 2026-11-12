@@ -13,7 +13,7 @@ The visual design (colours, title bars, the login panel) is in the *NextBSD Desk
 
 ## The Dock
 
-A fixed column on the **right edge** ([apps-dock#4](https://github.com/nextbsd/apps-dock/issues/4)), top to bottom:
+**The Dock is the only panel.** There's no menu bar and no other bar. It sits on the **right edge by default** and can be moved to any edge: left, right, top or bottom ([apps-dock#11](https://github.com/nextbsd/apps-dock/issues/11)). On the right, top to bottom ([apps-dock#4](https://github.com/nextbsd/apps-dock/issues/4)):
 
 1. **Workspace:** the permanent top tile, which can never be removed.
 2. **Pinned apps.**
@@ -54,15 +54,18 @@ An optional mode ([apps-windowserver#20](https://github.com/nextbsd/apps-windows
 
 - WindowServer chooses window frames and tells apps (`WS_EVENT_WINDOW_FRAME`).
 - Panels, menus, alerts and fixed-size windows always float.
-- The tiled area is the screen minus the Dock column, minus the space for the menu style:
+- The tiled area is the screen minus the Dock's strip, on whichever edge the Dock is.
 
-| Menu style ([libs-back#3](https://github.com/nextbsd/libs-back/issues/3)) | Space kept free |
+## Menus
+
+There's no Mac-style menu bar ([libs-back#3](https://github.com/nextbsd/libs-back/issues/3)):
+
+| Mode | Menus |
 |---|---|
-| NeXT (vertical menu) | A column on the left for the active app's menu (or hidden, using the right-click menu) |
-| Mac (menu bar) | A strip along the top |
-| In-window menus (`NSWindows95InterfaceStyle`) | Nothing |
+| Floating (not tiling) | NeXTSTEP menus: floating, vertical, with tear-off submenus |
+| Tiling | In-window menus (`NSWindows95InterfaceStyle`): each window carries its own menu, so nothing floats over the tiles and tiling reserves no space for menus |
 
-The menu style can be automatic: a menu bar while tiling, animated live into place when tiling turns on.
+Menus switch live when tiling is turned on or off.
 
 ## Transparency and animations
 
@@ -70,7 +73,7 @@ Hyprland/Omarchy-style translucency, blur, rounded corners, shadows and animatio
 
 ## Settings
 
-The plan is to make settings **separate small apps in `/System/Applications`**, one per area ([nextbsd/nextbsd#626](https://github.com/nextbsd/nextbsd/issues/626)):
+Settings are **separate small apps in `/System/Applications`**, one per area, such as Displays.app and Keyboard.app. There's no single System Preferences or Settings app ([nextbsd/nextbsd#626](https://github.com/nextbsd/nextbsd/issues/626)). The areas:
 
 - Displays, Keyboard, Mouse, Trackpad;
 - Sound, Network, Bluetooth;
@@ -81,7 +84,7 @@ They'd share a settings library for WindowServer's live settings, a privileged h
 
 **Keyboard comes first:** several input layouts, switched while working (the community's English/Greek case), building on the Keyboard pane in gershwin-components#141. WindowServer already has the keymap event needed to tell X clients the layout changed.
 
-Until then, Workspace Preferences ([apps-workspace#21](https://github.com/nextbsd/apps-workspace/issues/21)) is the stopgap home for tiling, menu style and touchpad settings.
+Until they exist, Workspace Preferences ([apps-workspace#21](https://github.com/nextbsd/apps-workspace/issues/21)) is the stopgap home for tiling, Dock placement and touchpad settings.
 
 ## Workspace
 
