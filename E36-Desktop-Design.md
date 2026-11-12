@@ -84,7 +84,9 @@ They'd share a settings library for WindowServer's live settings, a privileged h
 
 **Keyboard comes first:** several input layouts, switched while working (the community's English/Greek case), building on the Keyboard pane in gershwin-components#141. WindowServer already has the keymap event needed to tell X clients the layout changed.
 
-Until they exist, Workspace Preferences ([apps-workspace#21](https://github.com/nextbsd/apps-workspace/issues/21)) is the stopgap home for tiling, Dock placement and touchpad settings.
+**Workspace Preferences** ([apps-workspace#21](https://github.com/nextbsd/apps-workspace/issues/21)) holds the two desktop-wide choices:
+- **Dock position:** right by default, or left, top or bottom.
+- **Window mode:** stacking (floating windows, NeXT menus) or tiling (in-window menus).
 
 ## Workspace
 
