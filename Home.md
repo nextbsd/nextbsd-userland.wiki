@@ -16,6 +16,13 @@ wiki holds the cross-cutting design that spans components.
   identity provider (a glibc port of `nss_directory_services`); the implementation
   blueprint for the NSS piece above.
 
+- [E36 desktop design](E36-Desktop-Design): the WindowServer desktop (the Dock, minimizing,
+  workspaces, gestures, tiling, menus, settings), epic
+  [nextbsd/nextbsd#623](https://github.com/nextbsd/nextbsd/issues/623).
+- [Settings apps design](Settings-Apps-Design): separate settings apps in `/System/Applications`
+  (Keyboard, Trackpad, Mouse, Displays…), their shared framework, the WindowServer settings
+  request and the privileged helper; issue [#626](https://github.com/nextbsd/nextbsd/issues/626).
+
 ## Epic plans
 
 - [E2 Boot, init & console — completion plan](E2-Boot-Init-Console-Plan) — epic
