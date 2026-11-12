@@ -13,7 +13,7 @@ The visual design (colours, title bars, the login panel) is in the *NextBSD Desk
 
 ## The Dock
 
-**The Dock is the only panel.** There's no menu bar and no other bar. It sits on the **right edge by default** and can be moved to any edge: left, right, top or bottom ([apps-dock#11](https://github.com/nextbsd/apps-dock/issues/11)). On the right, top to bottom ([apps-dock#4](https://github.com/nextbsd/apps-dock/issues/4)):
+**The Dock is the only panel.** There's no other bar, apart from the optional Mac menu bar (see Menus). It sits on the **right edge by default** and can be moved to any edge: left, right, top or bottom ([apps-dock#11](https://github.com/nextbsd/apps-dock/issues/11)). On the right, top to bottom ([apps-dock#4](https://github.com/nextbsd/apps-dock/issues/4)):
 
 1. **Workspace:** the permanent top tile, which can never be removed.
 2. **Pinned apps.**
@@ -66,7 +66,7 @@ Three menu styles, chosen in Workspace Preferences ([libs-back#3](https://github
 | In-window (`NSWindows95InterfaceStyle`) | Each window carries its own menu | None |
 | Mac menu bar (`NSMacintoshInterfaceStyle`) | One bar along the top, for the active app | The top strip |
 
-In Mac menu bar mode the bar is always at the top, as on macOS. So the Dock can be left, right or bottom, but not top: "top" is unavailable, and a Dock on top moves to the bottom.
+**Every combination is allowed:** any Dock edge, stacking or tiling, and any menu style. In Mac menu bar mode the bar is at the top. If the Dock is on top as well, it sits directly below the bar.
 
 ## Transparency and animations
 
