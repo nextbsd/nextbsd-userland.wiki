@@ -86,7 +86,7 @@ Settings are **separate small apps in `/System/Applications`**, one per area, su
 - Date & Time, Energy, Users & Login;
 - Desktop & Dock, Printers, Appearance.
 
-They'd share a settings library for WindowServer's live settings, a privileged helper and authentication panel, and a common look.
+They share a settings framework, a WindowServer settings request for live settings, a privileged helper with an authentication panel, and a common look. The full design, per app, is in [Settings apps design](Settings-Apps-Design).
 
 **Keyboard comes first:** several input layouts, switched while working (the community's English/Greek case), building on the Keyboard pane in gershwin-components#141. WindowServer already has the keymap event needed to tell X clients the layout changed.
 
