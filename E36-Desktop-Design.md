@@ -58,14 +58,15 @@ An optional mode ([apps-windowserver#20](https://github.com/nextbsd/apps-windows
 
 ## Menus
 
-There's no Mac-style menu bar ([libs-back#3](https://github.com/nextbsd/libs-back/issues/3)):
+Three menu styles, chosen in Workspace Preferences ([libs-back#3](https://github.com/nextbsd/libs-back/issues/3)). Each works with stacking and tiling, and the menus switch live when the setting changes:
 
-| Mode | Menus |
-|---|---|
-| Floating (not tiling) | NeXTSTEP menus: floating, vertical, with tear-off submenus |
-| Tiling | In-window menus (`NSWindows95InterfaceStyle`): each window carries its own menu, so nothing floats over the tiles and tiling reserves no space for menus |
+| Style | Menus | Space tiling keeps free |
+|---|---|---|
+| **NeXT** (default) | Floating, vertical, with tear-off submenus | None |
+| In-window (`NSWindows95InterfaceStyle`) | Each window carries its own menu | None |
+| Mac menu bar (`NSMacintoshInterfaceStyle`) | One bar along the top, for the active app | The top strip |
 
-Menus switch live when tiling is turned on or off.
+In Mac menu bar mode the bar is always at the top, as on macOS. So the Dock can be left, right or bottom, but not top: "top" is unavailable, and a Dock on top moves to the bottom.
 
 ## Transparency and animations
 
@@ -86,7 +87,8 @@ They'd share a settings library for WindowServer's live settings, a privileged h
 
 **Workspace Preferences** ([apps-workspace#21](https://github.com/nextbsd/apps-workspace/issues/21)) holds the two desktop-wide choices:
 - **Dock position:** right by default, or left, top or bottom.
-- **Window mode:** stacking (floating windows, NeXT menus) or tiling (in-window menus).
+- **Window mode:** stacking (default) or tiling.
+- **Menu style:** NeXT floating with tear-off (default), in-window, or Mac menu bar.
 
 ## Workspace
 
