@@ -90,6 +90,8 @@ They'd share a settings library for WindowServer's live settings, a privileged h
 - **Window mode:** stacking (default) or tiling.
 - **Menu style:** NeXT floating with tear-off (default), in-window, or Mac menu bar.
 
+**The theme sets the defaults, and Workspace Preferences overrides them** ([nextbsd-theme#5](https://github.com/nextbsd/nextbsd-theme/issues/5)). The NextBSD theme declares Dock right, stacking and NeXT menus. Another theme can ship other defaults. Any value the user sets in Workspace Preferences wins, and every value has a "use theme default" choice. Themes that declare nothing get the built-in defaults.
+
 ## Workspace
 
 FileViewer is now **Workspace.app** ([nextbsd/apps-workspace](https://github.com/nextbsd/apps-workspace)):
