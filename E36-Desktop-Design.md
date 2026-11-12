@@ -33,6 +33,11 @@ WindowServer handles minimized windows ([apps-windowserver#12](https://github.co
 - **The tile:** a **live, scaled-down preview** of the window, with the app's icon in a corner and no title text. It updates whenever the app redraws.
 - **Where tiles go:** the bottom row in floating mode, or the Dock (later). Double-click restores the window.
 
+The **minimize style** is a desktop setting, with the theme setting the default and Workspace Preferences overriding it ([libs-back#10](https://github.com/nextbsd/libs-back/issues/10)):
+- **NeXT miniwindows:** GNUstep draws its own icon-and-title tile, the classic way. The theme scales large icons so they never cover the title.
+- **WindowServer previews:** the default.
+- **Into the Dock.**
+
 ## Workspaces and the overview
 
 - **Workspaces** (Spaces), switched with a **three-finger swipe** that turns a **desktop cube**, or with Control+Left and Control+Right ([apps-windowserver#13](https://github.com/nextbsd/apps-windowserver/issues/13)). The cube is drawn in software with pixman's projective transforms.
@@ -89,6 +94,7 @@ They'd share a settings library for WindowServer's live settings, a privileged h
 - **Dock position:** right by default, or left, top or bottom.
 - **Window mode:** stacking (default) or tiling.
 - **Menu style:** NeXT floating with tear-off (default), in-window, or Mac menu bar.
+- **Minimize style:** NeXT miniwindows, WindowServer previews (default), or into the Dock.
 
 **The theme sets the defaults, and Workspace Preferences overrides them** ([nextbsd-theme#5](https://github.com/nextbsd/nextbsd-theme/issues/5)). The NextBSD theme declares Dock right, stacking and NeXT menus. Another theme can ship other defaults. Any value the user sets in Workspace Preferences wins, and every value has a "use theme default" choice. Themes that declare nothing get the built-in defaults.
 
