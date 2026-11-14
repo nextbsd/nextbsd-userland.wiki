@@ -38,6 +38,22 @@ The phase 0 probes live in `/root/src/gpu-probe` on the test Pi (`probe.c`, `kms
 4. **CPU texture upload is the next ceiling.** `glTexSubImage2D` runs at about 2.5 GB/s on the A76, because Mesa detiles linear into UIF on the CPU. A 1600×1200 window costs 3 ms; a full-screen one costs 14 ms. Windows that redraw entirely every frame need zero-copy (phase 3).
 5. **The scanout write is a fixed cost.** Even a bare clear costs 7.7 ms of GPU time at 4K into a linear (`modifier 0x0`) scanout buffer. T17 investigates scanning out tiled buffers.
 
+## Driver requirements: none beyond what Wayland compositors need
+
+WindowServer GL uses only the standard interfaces every GL Wayland compositor uses (Weston, wlroots/Sway, Mutter, KWin):
+
+- DRM/KMS mode setting and page flips;
+- GBM + EGL + GLES2;
+- later, dmabuf import and atomic KMS.
+
+**No GPU driver is modified for E38.** Any GPU and driver combination that runs a GL Wayland compositor runs the GL renderer unchanged:
+- amdgpu, i915/xe, nouveau, v3d/vc4 and virgl through Mesa;
+- NVIDIA's proprietary driver where it provides GBM (`nvidia-drm` modeset).
+
+Anything else falls back to pixman through `Renderer auto`.
+
+The `nextbsd-kernel-extensions-graphics` tickets below (T13, T17, T18) are **optional and not blocking**. T13 is a generic DMABuf-layer optimization, T17 is a Pi-only vc4 performance improvement, and T18 gives the UTM VM accelerated GL for development.
+
 ## How WindowServer renders today
 
 Facts from the code at apps-windowserver `0ad78e7`:
@@ -220,12 +236,12 @@ It needs phase 3's dmabuf buffers, and it adds the per-plane format and modifier
 | 1 | [T10](https://github.com/nextbsd/apps-windowserver/issues/63) | apps-windowserver | GPU failure → runtime fallback to pixman | T3 |
 | 1 | [T11](https://github.com/nextbsd/apps-windowserver/issues/64) | apps-windowserver | Benchmarks in-tree (`tests/bench`) and the 4K acceptance run on the Pi | T4, T5 |
 | 3 | [T12](https://github.com/nextbsd/apps-windowserver/issues/65) | apps-windowserver | dmabuf buffer protocol + EGL import | T4 |
-| 3 | [T13](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/120) | nextbsd-kernel-extensions-graphics | Investigate memfd → dmabuf (udmabuf) and v3d linear/TFU import cost | — |
+| 3 | [T13](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/120) | nextbsd-kernel-extensions-graphics | *Optional.* Investigate memfd → dmabuf (udmabuf) and v3d linear/TFU import cost | — |
 | 3 | [T14](https://github.com/nextbsd/libs-back/issues/33) | libs-back | Allocate GBM/dmabuf window buffers | T12 |
 | 4 | [T15](https://github.com/nextbsd/libs-back/issues/34) | libs-back | Decision: GPU drawing in apps after cairo-gl's removal | T12 |
 | 5 | [T16](https://github.com/nextbsd/apps-windowserver/issues/66) | apps-windowserver | Atomic KMS, direct scanout and overlay planes | T12 |
-| — | [T17](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/121) | nextbsd-kernel-extensions-graphics | vc4 scanout of v3d-tiled (UIF) buffers: modifiers in `IN_FORMATS`, drop the linear store | — |
-| — | [T18](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/122) | nextbsd-kernel-extensions-graphics | virtio-gpu virgl (`+virgl`) under UTM, so the VM exercises the GL renderer | — |
+| — | [T17](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/121) | nextbsd-kernel-extensions-graphics | *Optional, Pi perf.* vc4 scanout of v3d-tiled (UIF) buffers: modifiers in `IN_FORMATS`, drop the linear store | — |
+| — | [T18](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/122) | nextbsd-kernel-extensions-graphics | *Optional, dev VM.* virtio-gpu virgl (`+virgl`) under UTM, so the VM exercises the GL renderer | — |
 
 Phase 2 from the first draft (window contents as textures with no app changes) is T4. It's part of phase 1 here, because the renderer is useless without it.
 
