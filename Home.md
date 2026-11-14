@@ -106,6 +106,11 @@ wiki holds the cross-cutting design that spans components.
   [inventory & move](E25-Audit-1-Inventory-And-Move) ·
   [X-optional builds](E25-Audit-2-X-Optional-Builds) ·
   [prior art](E25-Audit-3-Prior-Art).
+- [E38 GPU-composited WindowServer — plan](E38-GPU-Compositor-Plan): epic
+  [nextbsd#642](https://github.com/nextbsd/nextbsd/issues/642); tickets filed. WindowServer composites with
+  GBM + EGL + GLES2 wherever Mesa drives a GPU (v3d on the Pi 5, virgl, amd64), with pixman kept as the fallback and
+  headless renderer. Phase 0 is measured on a Pi 500+: 4K/60 scanout through GBM on vc4, and 56 fps for a damage-only
+  6-window composite. Then come damage and occlusion, zero-copy dmabuf buffers, and planes.
 
 ## Related
 
