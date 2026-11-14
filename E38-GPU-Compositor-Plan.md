@@ -239,11 +239,18 @@ It needs phase 3's dmabuf buffers, and it adds the per-plane format and modifier
 | 3 | [T13](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/120) | nextbsd-kernel-extensions-graphics | *Optional.* Investigate memfd → dmabuf (udmabuf) and v3d linear/TFU import cost | — |
 | 3 | [T14](https://github.com/nextbsd/libs-back/issues/33) | libs-back | Allocate GBM/dmabuf window buffers | T12 |
 | 4 | [T15](https://github.com/nextbsd/libs-back/issues/34) | libs-back | Decision: GPU drawing in apps after cairo-gl's removal | T12 |
+| 4 | [T19](https://github.com/nextbsd/apps-innerspace/issues/7) | apps-innerspace | InnerSpace draws its modules with GLES into dmabuf buffers, Kaleidoscope first. This takes InnerSpace off the CPU, since a GPU compositor alone doesn't | T12 |
 | 5 | [T16](https://github.com/nextbsd/apps-windowserver/issues/66) | apps-windowserver | Atomic KMS, direct scanout and overlay planes | T12 |
 | — | [T17](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/121) | nextbsd-kernel-extensions-graphics | *Optional, Pi perf.* vc4 scanout of v3d-tiled (UIF) buffers: modifiers in `IN_FORMATS`, drop the linear store | — |
 | — | [T18](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/122) | nextbsd-kernel-extensions-graphics | *Optional, dev VM.* virtio-gpu virgl (`+virgl`) under UTM, so the VM exercises the GL renderer | — |
 
 Phase 2 from the first draft (window contents as textures with no app changes) is T4. It's part of phase 1 here, because the renderer is useless without it.
+
+### Critical path for the Pi 500+
+
+The fastest route to "the desktop runs well at 4K and InnerSpace doesn't use a whole core" is T1 → T3 → T4 → T5 → T6, with T2/T2b alongside, then T12 → T19.
+
+WindowServer GL removes WindowServer's own CPU cost. InnerSpace's CPU cost is its own drawing, so it only goes away with T19.
 
 ## Acceptance (Pi 500+, 3840×2160, "looks like 1920×1080")
 
