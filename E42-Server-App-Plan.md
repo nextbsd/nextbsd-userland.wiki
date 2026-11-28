@@ -88,12 +88,13 @@ These follow the decisions on #654.
 
 - **Base system.** `serveradmin jailbase setup` runs once per computer, with no other setup step:
   1. creates `<main pool>/jails` (`base`, `containers`);
-  2. installs pkgbase `FreeBSD-set-base-jail` (decided: the full base for jails, closest to `base.txz`; every jail shares the one copy, so its size doesn't matter), then `mDNSResponder` and `mDNSResponder_nss` from FreeBSD packages (decided: fine for jails), with `mdnsd_enable` in the base's own `rc.conf` and `hosts: files mdns dns` in its `nsswitch.conf`;
+  2. installs pkgbase `FreeBSD-set-base-jail` into `base` (decided: the full base for jails, closest to `base.txz`; every jail shares the one copy, so its size doesn't matter), and fetches `mDNSResponder` and `mDNSResponder_nss` into pkg's cache for the jails;
   3. makes `bridge0` on the wired interface;
   4. enables `org.nextbsd.jails`.
 
   The version is always the FreeBSD release the running kernel is synced to, read from the kernel build, never typed in.
 - **Each jail** is a dataset, `<pool>/jails/containers/<name>`, holding its own `/etc`, `/var`, `/usr/local` and `/home`. The base is nullfs-mounted read-only into it.
+- **Creating a jail** makes its dataset and seeds its `/etc` from the base. Then, into the jail's own `/usr/local`, it installs `mDNSResponder` and `mDNSResponder_nss` from FreeBSD packages (decided: fine for jails), from pkg's cache, so it takes seconds. It sets `mdnsd_enable=YES` in the jail's `rc.conf` and `hosts: files mdns dns` in its `nsswitch.conf`. They live in the jail's own files, not the base, because `/usr/local` and `/etc` are per jail; the jail's `pkg upgrade` keeps them current.
 - **A jail's settings are ZFS user properties on its own dataset**, not a file. There is **no `jail.conf` and no `fstab`** for Server's jails.
   - The properties are `org.nextbsd.jail:managed`, `autostart`, `raw_sockets`, `sysvipc`, and `release`: the FreeBSD release its `/etc` and packages were last brought up to.
   - **The jail's name is the dataset's name.** No property contains the name, and `name.local` comes from it.
