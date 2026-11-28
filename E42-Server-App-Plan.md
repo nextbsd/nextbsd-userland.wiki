@@ -88,7 +88,7 @@ These follow the decisions on #654.
 
 - **Base system.** `serveradmin jailbase setup` runs once per computer, with no other setup step:
   1. creates `<main pool>/jails` (`base`, `containers`);
-  2. installs pkgbase `FreeBSD-set-base-jail` (decided: the full base for jails, closest to `base.txz`; every jail shares the one copy, so its size doesn't matter) and `mDNSResponder` into `base` (with `mdnsd_enable` in the base's own `rc.conf`);
+  2. installs pkgbase `FreeBSD-set-base-jail` (decided: the full base for jails, closest to `base.txz`; every jail shares the one copy, so its size doesn't matter), then `mDNSResponder` and `mDNSResponder_nss` from FreeBSD packages (decided: fine for jails), with `mdnsd_enable` in the base's own `rc.conf` and `hosts: files mdns dns` in its `nsswitch.conf`;
   3. makes `bridge0` on the wired interface;
   4. enables `org.nextbsd.jails`.
 
@@ -110,13 +110,36 @@ These follow the decisions on #654.
 - **Wired Ethernet rule.** `serveradmin status` reports whether there is connected wired Ethernet. Without it, Jails shows "Jails are not supported on this system", and the computer isn't offered as a destination for a jail.
 - **Jails Server didn't make** (defined in `/etc/jail.conf`, or datasets without `org.nextbsd.jail:managed`) are listed with Start and Stop only.
 
+### Jail names and Bonjour
+
+**A jail is its own Bonjour host.** Its mDNSResponder announces `<name>.local` through the bridge, the same way a NextBSD computer announces itself. So:
+- after `pkg install nginx` in a jail named `nginx`, http://nginx.local works from any computer on the network, with no server or router configuration;
+- `ping nginx.local` works the same way;
+- inside a jail, `mDNSResponder_nss` resolves other `.local` names (`curl http://db.local` from `web`).
+
+This needs no SSH in the jail and no daemon on the host. Jails run no `sshd` unless someone installs one. Server's Console reaches a jail through the host's SSH connection and `jexec`.
+
+**One name check, for Create Jail, Clone and Move.** A name is refused, with the reason next to the field, when:
+
+| Check | Message |
+|---|---|
+| it isn't 1–63 lowercase letters, digits and hyphens, starting with a letter or digit (a DNS label, which is also a valid dataset and jail name) | "Use lowercase letters, digits and hyphens." |
+| this computer already has a jail with that name (the dataset exists) | "This computer already has a jail named nginx." |
+| for a clone or move, the other computer already has one | "srv-04 already has a jail named nginx." |
+| for a clone, it's the original jail's name | "A clone needs a new name, not nginx." |
+| something on the network already answers `<name>.local` (a computer, another jail, a printer), checked with a short mDNS query | "Something on your network is already called nginx.local." |
+
+The network check matters because Bonjour would otherwise quietly rename the newcomer to `nginx-2.local`.
+
+**The hostname always follows the name.** No property and no file in the jail holds its hostname: `serveradmin jail start` passes `host.hostname=<dataset name>` every time, and mDNSResponder announces that. A clone received under a new name comes up with the new hostname and `name.local` with nothing rewritten. Server also removes the clone's SSH host keys and DHCP lease before its first start. Anything the user wrote into the jail's own files (an nginx `server_name`, say) is theirs and isn't touched.
+
 ### Moving and cloning jails
 
 Thin jails here are nullfs thin jails, not ZFS clones of a template. A jail's dataset depends on nothing else, which is what makes moving it simple.
 
 - **What's sent:** only the jail's own dataset, as `zfs send -p` (with its properties) piped to `zfs recv` on the other computer. The base system is never sent; it's a few hundred megabytes that both computers already have.
 - **Move** keeps the name. The other computer must not already have a jail with that name. The jail is stopped here, received and started there, then destroyed here.
-- **Clone** always takes a new name: not the original, and not one the other computer uses. It's received under the new dataset name, so nothing inside needs rewriting. Before its first start, Server removes the clone's SSH host keys (so it makes its own) and its DHCP lease, so it's a separate computer on the network with its own `name.local` and address.
+- **Clone** always takes a new name, which passes the name check above. It's received under the new dataset name, so its hostname and `name.local` follow with nothing rewritten. Before its first start, Server removes the clone's SSH host keys (so it makes its own) and its DHCP lease, so it's a separate computer on the network with its own `name.local` and address.
 - **The other computer has no base system:** Server sets one up first, at that computer's own release, as for its first Create Jail.
 - **The other computer's base must be the same FreeBSD release** as the jail's (`release`): 15.1 to 15.1. The patch level doesn't matter (15.1-p7 to 15.1-p9), because a jail's own files don't depend on it. **Otherwise the move or clone is refused**, in either direction:
 
@@ -153,7 +176,7 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 | T11 | Storage: pools and disks, Check for Errors, New Pool…, Add Disks… (`pool`, `disk`) | nextbsd-userland, apps-server | 3 |
 | T12 | `org.nextbsd.jails` launchd plist: a one-shot at boot that starts Server's jails from their ZFS properties, without rc.d or `jail.conf` | nextbsd-userland | 4 |
 | T13 | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
-| T14 | Jails section: Base System panel, Create Jail (name only), jail list and actions, wired-Ethernet rule | apps-server | 4 |
+| T14 | Jails section: Base System panel, Create Jail (name only, with the name check), jail list and actions, wired-Ethernet rule; `serveradmin jail name-check` (local datasets and an mDNS query) | nextbsd-userland, apps-server | 4 |
 | T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
 | T16 | Move or clone a jail (clone always renamed; refused unless both bases are the same FreeBSD release), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
 | T17 | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
@@ -174,8 +197,7 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 
 ## Open questions
 
-1. **mDNSResponder inside jails** comes from FreeBSD packages, installed into the base by `pkg -r`. That matches E33's plan for FreeBSD packages living in jails, but it's the first time NextBSD itself installs a FreeBSD package anywhere.
-2. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
+1. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
 
 ## Out of scope for this version
 
