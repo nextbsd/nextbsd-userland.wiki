@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#654](https://github.com/nextbsd/nextbsd/issues/654). App repo: [nextbsd/apps-server](https://github.com/nextbsd/apps-server) (BSD-2-Clause).
 
-**Status: plan, 2026-11-28. Tickets filed under the epic; work under way.** The design decisions are recorded on the epic ([icon](https://github.com/nextbsd/nextbsd/issues/654), [jails need wired Ethernet](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231201657), [everything else](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231301419)). This page turns them into pieces of work.
+**Status, 2026-11-28: T1–T19 done and merged; packaging is next.** The code is in [nextbsd-userland#699](https://github.com/nextbsd/nextbsd-userland/pull/699) (serveradmin, sshd-mdns-register, launchd jobs), [apps-server#10](https://github.com/nextbsd/apps-server/pull/10) (the app), [nextbsd-kernel#441](https://github.com/nextbsd/nextbsd-kernel/pull/441) (`ostype`) and nextbsd-contrib #22/#23 (netdumpd, pkg patch 0008), and it was tested on two UTM VMs. Not done yet: nextbsd-desktop building Server.app, and images. User documentation: the [Server](https://github.com/nextbsd/nextbsd/wiki/Server) page. The design decisions are recorded on the epic ([icon](https://github.com/nextbsd/nextbsd/issues/654), [jails need wired Ethernet](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231201657), [everything else](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231301419)). This page turns them into pieces of work.
 
 ## Goal
 
@@ -178,7 +178,7 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 | [T12](https://github.com/nextbsd/nextbsd-userland/issues/696) | `org.nextbsd.jails` launchd plist: a one-shot at boot that starts Server's jails from their ZFS properties, without rc.d or `jail.conf` | nextbsd-userland | 4 |
 | [T13](https://github.com/nextbsd/nextbsd-userland/issues/697) | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
 | [T14](https://github.com/nextbsd/apps-server/issues/6) | Jails section: Base System panel, Create Jail (name only, with the name check), jail list and actions, wired-Ethernet rule; `serveradmin jail name-check` (local datasets and an mDNS query) | nextbsd-userland, apps-server | 4 |
-| T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
+| T15 | Per-jail `kern.ostype` (done, [#441](https://github.com/nextbsd/nextbsd-kernel/pull/441)) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
 | [T16](https://github.com/nextbsd/apps-server/issues/7) | Move or clone a jail (clone always renamed; refused unless both bases are the same FreeBSD release), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
 | [T17](https://github.com/nextbsd/nextbsd-userland/issues/698) | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
 | [T18](https://github.com/nextbsd/apps-server/issues/8) | Logs and Terminal sections | apps-server | 5 |
