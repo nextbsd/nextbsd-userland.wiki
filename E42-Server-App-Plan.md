@@ -118,16 +118,12 @@ Thin jails here are nullfs thin jails, not ZFS clones of a template. A jail's da
 - **Move** keeps the name. The other computer must not already have a jail with that name. The jail is stopped here, received and started there, then destroyed here.
 - **Clone** always takes a new name: not the original, and not one the other computer uses. It's received under the new dataset name, so nothing inside needs rewriting. Before its first start, Server removes the clone's SSH host keys (so it makes its own) and its DHCP lease, so it's a separate computer on the network with its own `name.local` and address.
 - **The other computer has no base system:** Server sets one up first, at that computer's own release, as for its first Create Jail.
-- **The other computer's base is a different version.** It keeps its own base (there's never a second one), and the jail adapts to it:
+- **The other computer's base must be the same FreeBSD release** as the jail's (`release`): 15.1 to 15.1. The patch level doesn't matter (15.1-p7 to 15.1-p9), because a jail's own files don't depend on it. **Otherwise the move or clone is refused**, in either direction:
 
-  | Other computer's base, compared with the jail's `release` | What happens |
-  |---|---|
-  | Same release, any patch level (15.1-p7 and 15.1-p9) | It just runs there. A jail's own files don't depend on the patch level |
-  | Newer release, same major (15.1 to 15.2) | Allowed, and the sheet says so. On its first start there, `etcupdate` merges the jail's `/etc` and `release` is updated, the same as a base upgrade |
-  | Newer major (15 to 16) | Allowed, and the sheet says so. `etcupdate` runs, then the jail's FreeBSD packages are reinstalled for the new ABI (`pkg upgrade -f` inside it) |
-  | Older release (15.2 to 15.1) | **Refused:** "srv-04's base system is FreeBSD 15.1, older than web's 15.2. Update srv-04 first." A jail's packages and `/etc` may need the newer base |
+  > **Can't move web to srv-04.** web runs FreeBSD 15.1 and srv-04's jails run 16.0. Update this computer to the same NextBSD release first; its jails are upgraded with it.
 
-  Since the base always matches the release the kernel is synced to, "older" only happens when the other computer is on an older NextBSD release. Updating it fixes that.
+  The base always matches the release the kernel is synced to, so two computers on the same NextBSD release always match, and a mismatch means one of them is on an older or newer NextBSD. The fix is always to update it: its base upgrades (with Go Back) and its jails come along, then the move works. A jail is never upgraded as a side effect of being moved, and a computer never has a second base.
+- **Moves don't destroy anything early:** the jail is only destroyed here after it has started on the other computer.
 
 
 ### Crash dumps in detail
@@ -159,7 +155,7 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 | T13 | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
 | T14 | Jails section: Base System panel, Create Jail (name only), jail list and actions, wired-Ethernet rule | apps-server | 4 |
 | T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
-| T16 | Move or clone a jail (clone always renamed; version rules), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
+| T16 | Move or clone a jail (clone always renamed; refused unless both bases are the same FreeBSD release), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
 | T17 | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
 | T18 | Logs and Terminal sections | apps-server | 5 |
 | T19 | Help book chapters and a wiki page for each section, kept in step with the app | apps-server, nextbsd wiki | every phase |
