@@ -113,9 +113,9 @@ wiki holds the cross-cutting design that spans components.
   6-window composite. Then come damage and occlusion, zero-copy dmabuf buffers, and planes.
 - [E42 Server.app — plan](E42-Server-App-Plan): epic
   [nextbsd#654](https://github.com/nextbsd/nextbsd/issues/654); tickets not filed yet. Server.app manages this computer
-  and every NextBSD computer Bonjour finds, signing in as root over SSH. `serveradmin` on each computer does the work
-  through SettingsHelper's typed operations. Jails share one pkgbase base system and use DHCP with `name.local`; the
-  app is in [apps-server](https://github.com/nextbsd/apps-server).
+  and every NextBSD computer Bonjour finds, always as root over SSH (this computer through `localhost`), and refuses
+  anything that isn't NextBSD. `serveradmin`, an ordinary command run as root, does the work: no new daemon. Jails share
+  one pkgbase base system and use DHCP with `name.local`; the app is in [apps-server](https://github.com/nextbsd/apps-server).
 
 ## Related
 
