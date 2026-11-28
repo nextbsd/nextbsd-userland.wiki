@@ -88,7 +88,7 @@ These follow the decisions on #654.
 
 - **Base system.** `serveradmin jailbase setup` runs once per computer, with no other setup step:
   1. creates `<main pool>/jails` (`base`, `containers`);
-  2. installs pkgbase `FreeBSD-set-base-jail` and `mDNSResponder` into `base` (with `mdnsd_enable` in the base's own `rc.conf`);
+  2. installs pkgbase `FreeBSD-set-base-jail` (decided: the full base for jails, closest to `base.txz`; every jail shares the one copy, so its size doesn't matter) and `mDNSResponder` into `base` (with `mdnsd_enable` in the base's own `rc.conf`);
   3. makes `bridge0` on the wired interface;
   4. enables `org.nextbsd.jails`.
 
@@ -144,10 +144,9 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 
 ## Open questions
 
-1. **pkgbase set:** `FreeBSD-set-base-jail` (recommended, closest to `base.txz`) or `FreeBSD-set-minimal-jail`.
-2. **`netdumpd`** isn't in FreeBSD base, and NextBSD doesn't use ports. Build it from its upstream source in nextbsd-userland (recommended), or leave crash dumps for a later version. It runs as a launchd job only on the computer that collects dumps, and only while collecting is on.
-3. **mDNSResponder inside jails** comes from FreeBSD packages, installed into the base by `pkg -r`. That matches E33's plan for FreeBSD packages living in jails, but it's the first time NextBSD itself installs a FreeBSD package anywhere.
-4. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
+1. **`netdumpd`** isn't in FreeBSD base, and NextBSD doesn't use ports. Build it from its upstream source in nextbsd-userland (recommended), or leave crash dumps for a later version. It runs as a launchd job only on the computer that collects dumps, and only while collecting is on.
+2. **mDNSResponder inside jails** comes from FreeBSD packages, installed into the base by `pkg -r`. That matches E33's plan for FreeBSD packages living in jails, but it's the first time NextBSD itself installs a FreeBSD package anywhere.
+3. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
 
 ## Out of scope for this version
 
