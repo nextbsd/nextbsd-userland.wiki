@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#654](https://github.com/nextbsd/nextbsd/issues/654). App repo: [nextbsd/apps-server](https://github.com/nextbsd/apps-server) (BSD-2-Clause).
 
-**Status: plan, 2026-11-28. Tickets not filed yet.** The design decisions are recorded on the epic ([icon](https://github.com/nextbsd/nextbsd/issues/654), [jails need wired Ethernet](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231201657), [everything else](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231301419)). This page turns them into pieces of work.
+**Status: plan, 2026-11-28. Tickets filed under the epic; work under way.** The design decisions are recorded on the epic ([icon](https://github.com/nextbsd/nextbsd/issues/654), [jails need wired Ethernet](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231201657), [everything else](https://github.com/nextbsd/nextbsd/issues/654#issuecomment-7231301419)). This page turns them into pieces of work.
 
 ## Goal
 
@@ -164,25 +164,25 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 
 | # | Ticket | Repo | Phase |
 |---|---|---|---|
-| T1 | App skeleton: window, sidebar, rack cube icon (image only), Advanced toggle, Help book; built and packaged through nextbsd-desktop | apps-server | 1 |
-| T2 | `serveradmin`: root-only, typed subcommands, `status --json` with `os` and the protocol number; man page | nextbsd-userland | 1 |
-| T3 | Connection layer: OpenSSH `ControlMaster`, keys, quiet `known_hosts`, the three sign-in cases, askpass helper; This computer through `root@localhost` | apps-server | 1 |
-| T4 | NextBSD-only check after connecting, and the refusal message | apps-server | 1 |
-| T5 | `serveradmin pair --add-key` | nextbsd-userland | 1 |
-| T6 | Overview from `serveradmin status` | apps-server | 1 |
-| T7 | Updates on SettingsHelper's existing Update operations, through `serveradmin update` | nextbsd-userland, apps-server | 1 |
-| T8 | `_nextbsd-admin._tcp` advertisement, tied to Remote Login, without a new daemon | nextbsd-userland | 2 |
-| T9 | Discovery in the sidebar (`dns_sd` browse; remember computers that were opened); Overview and Updates on another computer | apps-server | 2 |
-| T10 | Users: accounts list, sharing accounts (`directory`), Limit Space… (`quota`) | nextbsd-userland, apps-server | 3 |
-| T11 | Storage: pools and disks, Check for Errors, New Pool…, Add Disks… (`pool`, `disk`) | nextbsd-userland, apps-server | 3 |
-| T12 | `org.nextbsd.jails` launchd plist: a one-shot at boot that starts Server's jails from their ZFS properties, without rc.d or `jail.conf` | nextbsd-userland | 4 |
-| T13 | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
-| T14 | Jails section: Base System panel, Create Jail (name only, with the name check), jail list and actions, wired-Ethernet rule; `serveradmin jail name-check` (local datasets and an mDNS query) | nextbsd-userland, apps-server | 4 |
+| [T1](https://github.com/nextbsd/apps-server/issues/1) | App skeleton: window, sidebar, rack cube icon (image only), Advanced toggle, Help book; built and packaged through nextbsd-desktop | apps-server | 1 |
+| [T2](https://github.com/nextbsd/nextbsd-userland/issues/690) | `serveradmin`: root-only, typed subcommands, `status --json` with `os` and the protocol number; man page | nextbsd-userland | 1 |
+| [T3](https://github.com/nextbsd/apps-server/issues/2) | Connection layer: OpenSSH `ControlMaster`, keys, quiet `known_hosts`, the three sign-in cases, askpass helper; This computer through `root@localhost` | apps-server | 1 |
+| [T4](https://github.com/nextbsd/apps-server/issues/3) | NextBSD-only check after connecting, and the refusal message | apps-server | 1 |
+| [T5](https://github.com/nextbsd/nextbsd-userland/issues/691) | `serveradmin pair --add-key` | nextbsd-userland | 1 |
+| [T6](https://github.com/nextbsd/apps-server/issues/4) | Overview from `serveradmin status` | apps-server | 1 |
+| [T7](https://github.com/nextbsd/nextbsd-userland/issues/692) | Updates on SettingsHelper's existing Update operations, through `serveradmin update` | nextbsd-userland, apps-server | 1 |
+| [T8](https://github.com/nextbsd/nextbsd-userland/issues/693) | `_nextbsd-admin._tcp` advertisement, tied to Remote Login, without a new daemon | nextbsd-userland | 2 |
+| [T9](https://github.com/nextbsd/apps-server/issues/5) | Discovery in the sidebar (`dns_sd` browse; remember computers that were opened); Overview and Updates on another computer | apps-server | 2 |
+| [T10](https://github.com/nextbsd/nextbsd-userland/issues/694) | Users: accounts list, sharing accounts (`directory`), Limit Space… (`quota`) | nextbsd-userland, apps-server | 3 |
+| [T11](https://github.com/nextbsd/nextbsd-userland/issues/695) | Storage: pools and disks, Check for Errors, New Pool…, Add Disks… (`pool`, `disk`) | nextbsd-userland, apps-server | 3 |
+| [T12](https://github.com/nextbsd/nextbsd-userland/issues/696) | `org.nextbsd.jails` launchd plist: a one-shot at boot that starts Server's jails from their ZFS properties, without rc.d or `jail.conf` | nextbsd-userland | 4 |
+| [T13](https://github.com/nextbsd/nextbsd-userland/issues/697) | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
+| [T14](https://github.com/nextbsd/apps-server/issues/6) | Jails section: Base System panel, Create Jail (name only, with the name check), jail list and actions, wired-Ethernet rule; `serveradmin jail name-check` (local datasets and an mDNS query) | nextbsd-userland, apps-server | 4 |
 | T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
-| T16 | Move or clone a jail (clone always renamed; refused unless both bases are the same FreeBSD release), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
-| T17 | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
-| T18 | Logs and Terminal sections | apps-server | 5 |
-| T19 | Help book chapters and a wiki page for each section, kept in step with the app | apps-server, nextbsd wiki | every phase |
+| [T16](https://github.com/nextbsd/apps-server/issues/7) | Move or clone a jail (clone always renamed; refused unless both bases are the same FreeBSD release), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
+| [T17](https://github.com/nextbsd/nextbsd-userland/issues/698) | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
+| [T18](https://github.com/nextbsd/apps-server/issues/8) | Logs and Terminal sections | apps-server | 5 |
+| [T19](https://github.com/nextbsd/apps-server/issues/9) | Help book chapters and a wiki page for each section, kept in step with the app | apps-server, nextbsd wiki | every phase |
 
 **Critical path:** T2 → T3 → T5 → T6. Once Server can read `serveradmin status` from this computer and from another VM, over a key it installed itself, every later section is "add a subcommand, add a view".
 
