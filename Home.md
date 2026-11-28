@@ -111,6 +111,11 @@ wiki holds the cross-cutting design that spans components.
   GBM + EGL + GLES2 wherever Mesa drives a GPU (v3d on the Pi 5, virgl, amd64), with pixman kept as the fallback and
   headless renderer. Phase 0 is measured on a Pi 500+: 4K/60 scanout through GBM on vc4, and 56 fps for a damage-only
   6-window composite. Then come damage and occlusion, zero-copy dmabuf buffers, and planes.
+- [E42 Server.app — plan](E42-Server-App-Plan): epic
+  [nextbsd#654](https://github.com/nextbsd/nextbsd/issues/654); tickets not filed yet. Server.app manages this computer
+  and every NextBSD computer Bonjour finds, signing in as root over SSH. `serveradmin` on each computer does the work
+  through SettingsHelper's typed operations. Jails share one pkgbase base system and use DHCP with `name.local`; the
+  app is in [apps-server](https://github.com/nextbsd/apps-server).
 
 ## Related
 
