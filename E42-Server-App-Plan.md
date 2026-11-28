@@ -77,10 +77,10 @@ Every row is `serveradmin` subcommands, run as root over SSH.
 | **Users** | `users` | `users add/remove/admin`, `quota set <user> <size>` (`zfs set quota` on the user's home dataset), `directory promote/demote/join <server>/leave` (the `ds*` tools) | none |
 | **Updates** | `update status`, `update versions` | `update check/download/install/restart`, `update start-version/remove-version/keep` (SettingsHelper's existing Update operations) | none |
 | **Storage** | `pool list`, `disk list` (unused disks) | `pool scrub/scrub-stop`, `pool create <name> single\|mirror\|raidz <disks>`, `pool add`, `pool attach` | none |
-| **Jails** | `jail list`, `jailbase status` | `jailbase setup/upgrade/revert`, `jail create/start/stop/restart/delete/security`, `jail export/import` | `org.nextbsd.jails` launchd plist (shipped disabled; starts jails at boot); kernel `ostype` jail parameter ([nextbsd-kernel#440](https://github.com/nextbsd/nextbsd-kernel/issues/440)) |
+| **Jails** | `jail list`, `jailbase status` | `jailbase setup/upgrade/revert`, `jail create/start/stop/restart/delete/security`, `jail send/receive` (move or clone) | `org.nextbsd.jails` launchd plist (shipped disabled; a one-shot at boot that runs `serveradmin jail start --all`; starts jails at boot); kernel `ostype` jail parameter ([nextbsd-kernel#440](https://github.com/nextbsd/nextbsd-kernel/issues/440)) |
 | **Logs** | `log`, `crashdumps list` | `crashdumps collect/send/delete` | `netdumpd` vendored in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21)); `org.nextbsd.netdumpd` launchd plist |
 | **Terminal, Files** | none | none | Terminal is the SSH connection. Files uses `sftp` on the same connection |
-| **Drag and drop** | — | `jail export` on one computer piped to `jail import` on the other; files with `sftp` | `zfs send … \| zfs recv`, through the app's two SSH connections |
+| **Drag and drop** | — | `jail send` on one computer piped to `jail receive` on the other; files with `sftp` | `zfs send -p … \| zfs recv`, through the app's two SSH connections |
 
 ### Jails in detail
 
@@ -93,7 +93,13 @@ These follow the decisions on #654.
   4. enables `org.nextbsd.jails`.
 
   The version is always the FreeBSD release the running kernel is synced to, read from the kernel build, never typed in.
-- **Each jail** is a dataset holding its own `/etc`, `/var`, `/usr/local` and `/home`. The base is nullfs-mounted read-only (`mount.fstab`). Each jail has one `jail.conf` in `/etc/jail.conf.d/`, with vNET, an epair on `bridge0`, DHCP, and `osrelease`/`osreldate` (plus `ostype` once #440 lands) taken from the base.
+- **Each jail** is a dataset, `<pool>/jails/containers/<name>`, holding its own `/etc`, `/var`, `/usr/local` and `/home`. The base is nullfs-mounted read-only into it.
+- **A jail's settings are ZFS user properties on its own dataset**, not a file. There is **no `jail.conf` and no `fstab`** for Server's jails.
+  - The properties are `org.nextbsd.jail:managed`, `autostart`, `raw_sockets`, `sysvipc`, and `release`: the FreeBSD release its `/etc` and packages were last brought up to.
+  - **The jail's name is the dataset's name.** No property contains the name, and `name.local` comes from it.
+  - `serveradmin jail start <name>` reads the properties, mounts the base, and runs `jail -c name=… path=… vnet … osrelease=… osreldate=…` with everything on the command line (`jail(8)` doesn't need a config file). It's vNET with an epair on `bridge0` and DHCP, plus `ostype` once #440 lands.
+  - Under Advanced, Server shows the properties and the `jail -c` line it generates, read-only. Security writes properties. There's no Edit Config.
+  - **The service** is the `org.nextbsd.jails` launchd job: a one-shot at boot (`serveradmin jail start --all`, for datasets with `autostart=on`), not a daemon.
 - **Upgrades** go through the base only. `jailbase upgrade`:
   1. clones the base;
   2. runs `pkg -r <clone> upgrade` on the clone;
@@ -102,7 +108,27 @@ These follow the decisions on #654.
 
   A new FreeBSD release is offered only once the kernel has moved to it. A major release also runs `etcupdate` in each jail on its next restart.
 - **Wired Ethernet rule.** `serveradmin status` reports whether there is connected wired Ethernet. Without it, Jails shows "Jails are not supported on this system", and the computer isn't offered as a destination for a jail.
-- **Jails Server didn't make** (not in `/etc/jail.conf.d/`) are listed with Start and Stop only.
+- **Jails Server didn't make** (defined in `/etc/jail.conf`, or datasets without `org.nextbsd.jail:managed`) are listed with Start and Stop only.
+
+### Moving and cloning jails
+
+Thin jails here are nullfs thin jails, not ZFS clones of a template. A jail's dataset depends on nothing else, which is what makes moving it simple.
+
+- **What's sent:** only the jail's own dataset, as `zfs send -p` (with its properties) piped to `zfs recv` on the other computer. The base system is never sent; it's a few hundred megabytes that both computers already have.
+- **Move** keeps the name. The other computer must not already have a jail with that name. The jail is stopped here, received and started there, then destroyed here.
+- **Clone** always takes a new name: not the original, and not one the other computer uses. It's received under the new dataset name, so nothing inside needs rewriting. Before its first start, Server removes the clone's SSH host keys (so it makes its own) and its DHCP lease, so it's a separate computer on the network with its own `name.local` and address.
+- **The other computer has no base system:** Server sets one up first, at that computer's own release, as for its first Create Jail.
+- **The other computer's base is a different version.** It keeps its own base (there's never a second one), and the jail adapts to it:
+
+  | Other computer's base, compared with the jail's `release` | What happens |
+  |---|---|
+  | Same release, any patch level (15.1-p7 and 15.1-p9) | It just runs there. A jail's own files don't depend on the patch level |
+  | Newer release, same major (15.1 to 15.2) | Allowed, and the sheet says so. On its first start there, `etcupdate` merges the jail's `/etc` and `release` is updated, the same as a base upgrade |
+  | Newer major (15 to 16) | Allowed, and the sheet says so. `etcupdate` runs, then the jail's FreeBSD packages are reinstalled for the new ABI (`pkg upgrade -f` inside it) |
+  | Older release (15.2 to 15.1) | **Refused:** "srv-04's base system is FreeBSD 15.1, older than web's 15.2. Update srv-04 first." A jail's packages and `/etc` may need the newer base |
+
+  Since the base always matches the release the kernel is synced to, "older" only happens when the other computer is on an older NextBSD release. Updating it fixes that.
+
 
 ### Crash dumps in detail
 
@@ -129,11 +155,11 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 | T9 | Discovery in the sidebar (`dns_sd` browse; remember computers that were opened); Overview and Updates on another computer | apps-server | 2 |
 | T10 | Users: accounts list, sharing accounts (`directory`), Limit Space… (`quota`) | nextbsd-userland, apps-server | 3 |
 | T11 | Storage: pools and disks, Check for Errors, New Pool…, Add Disks… (`pool`, `disk`) | nextbsd-userland, apps-server | 3 |
-| T12 | `org.nextbsd.jails` launchd plist: starts Server's jails at boot, without rc.d | nextbsd-userland | 4 |
+| T12 | `org.nextbsd.jails` launchd plist: a one-shot at boot that starts Server's jails from their ZFS properties, without rc.d or `jail.conf` | nextbsd-userland | 4 |
 | T13 | Jails base system: `jailbase setup/upgrade/revert`, pkgbase install | nextbsd-userland | 4 |
 | T14 | Jails section: Base System panel, Create Jail (name only), jail list and actions, wired-Ethernet rule | apps-server | 4 |
 | T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
-| T16 | Move or copy a jail, and copy files, by drag and drop or the Copy to… button | nextbsd-userland, apps-server | 5 |
+| T16 | Move or clone a jail (clone always renamed; version rules), and copy files, by drag and drop or the Move or Clone to… / Copy to… buttons | nextbsd-userland, apps-server | 5 |
 | T17 | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
 | T18 | Logs and Terminal sections | apps-server | 5 |
 | T19 | Help book chapters and a wiki page for each section, kept in step with the app | apps-server, nextbsd wiki | every phase |
