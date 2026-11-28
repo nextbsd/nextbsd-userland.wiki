@@ -78,7 +78,7 @@ Every row is `serveradmin` subcommands, run as root over SSH.
 | **Updates** | `update status`, `update versions` | `update check/download/install/restart`, `update start-version/remove-version/keep` (SettingsHelper's existing Update operations) | none |
 | **Storage** | `pool list`, `disk list` (unused disks) | `pool scrub/scrub-stop`, `pool create <name> single\|mirror\|raidz <disks>`, `pool add`, `pool attach` | none |
 | **Jails** | `jail list`, `jailbase status` | `jailbase setup/upgrade/revert`, `jail create/start/stop/restart/delete/security`, `jail export/import` | `org.nextbsd.jails` launchd plist (shipped disabled; starts jails at boot); kernel `ostype` jail parameter ([nextbsd-kernel#440](https://github.com/nextbsd/nextbsd-kernel/issues/440)) |
-| **Logs** | `log`, `crashdumps list` | `crashdumps collect/send/delete` | `org.nextbsd.netdumpd` launchd plist; `netdumpd` built from source |
+| **Logs** | `log`, `crashdumps list` | `crashdumps collect/send/delete` | `netdumpd` vendored in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21)); `org.nextbsd.netdumpd` launchd plist |
 | **Terminal, Files** | none | none | Terminal is the SSH connection. Files uses `sftp` on the same connection |
 | **Drag and drop** | — | `jail export` on one computer piped to `jail import` on the other; files with `sftp` | `zfs send … \| zfs recv`, through the app's two SSH connections |
 
@@ -104,6 +104,14 @@ These follow the decisions on #654.
 - **Wired Ethernet rule.** `serveradmin status` reports whether there is connected wired Ethernet. Without it, Jails shows "Jails are not supported on this system", and the computer isn't offered as a destination for a jail.
 - **Jails Server didn't make** (not in `/etc/jail.conf.d/`) are listed with Start and Stop only.
 
+### Crash dumps in detail
+
+- **The collector runs `netdumpd`**: the server half of netdump, by Mark Johnston (github.com/markjdb/netdumpd, BSD 2-Clause). It isn't in FreeBSD base, so it's vendored **unmodified** in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21)). It links only `libcasper`, `libnv` and `libutil` from the compat base, and installs `/usr/sbin/netdumpd` and `netdumpd.8`.
+- **`org.nextbsd.netdumpd`** is a launchd job in nextbsd-userland's overlay, shipped disabled, running `netdumpd -D` (foreground, as launchd needs). `serveradmin crashdumps collect` enables it only on the collecting computer; it's the only daemon E42 adds, and it runs only while collecting is on. Dumps land in `/var/crash`.
+- **No Bonjour inside netdumpd.** Bonjour would mean linking `dns_sd` from nextbsd-userland, which contrib's rules forbid, and nothing needs it. `dumpon -s` takes addresses, so the sending computer's `serveradmin crashdumps send` resolves the collector's `.local` name and runs `dumpon -s <address> -c <own address> -g <gateway> <wired interface>`. A one-shot launchd job (`RunAtLoad`, not a daemon) runs it again at every boot, so a changed DHCP address is picked up.
+- **The sending side is already there**: the kernel's `NETDUMP`/`DEBUGNET` options come from `GENERIC`, which `config/NEXTBSD` includes, and `dumpon(8)` is in the base.
+- **Driver rule.** netdump only works through network drivers with debugnet support. `vtnet` (the VMs), `em` and `igb` have it; the Pi 5's `genet` probably doesn't, and Wi-Fi never does. `serveradmin status` reports whether the wired interface supports netdump. A computer without it isn't offered "Sends here", and keeps its dumps on its own disk through the kernel's file-backed dumper (nextbsd-kernel patch 0084, `/private/var/vm/kernelcore`).
+
 ## Phases and tickets
 
 Each phase ends with something working on two UTM VMs on the development Mac, made with the `~/Documents/nextbsd-vm` scripts from the latest ISO.
@@ -126,7 +134,7 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 | T14 | Jails section: Base System panel, Create Jail (name only), jail list and actions, wired-Ethernet rule | apps-server | 4 |
 | T15 | Per-jail `kern.ostype` (filed) | nextbsd-kernel | [#440](https://github.com/nextbsd/nextbsd-kernel/issues/440) |
 | T16 | Move or copy a jail, and copy files, by drag and drop or the Copy to… button | nextbsd-userland, apps-server | 5 |
-| T17 | Crash dumps: `netdumpd` built from its upstream source, `org.nextbsd.netdumpd` plist, `crashdumps` subcommands, Logs panel | nextbsd-userland, apps-server | 5 |
+| T17 | Crash dumps: `netdumpd` in nextbsd-contrib ([contrib#21](https://github.com/nextbsd/nextbsd-contrib/issues/21), filed, PR [contrib#22](https://github.com/nextbsd/nextbsd-contrib/pull/22)); `org.nextbsd.netdumpd` plist; `crashdumps` subcommands; Logs panel | nextbsd-contrib, nextbsd-userland, apps-server | 5 |
 | T18 | Logs and Terminal sections | apps-server | 5 |
 | T19 | Help book chapters and a wiki page for each section, kept in step with the app | apps-server, nextbsd wiki | every phase |
 
@@ -144,9 +152,8 @@ Each phase ends with something working on two UTM VMs on the development Mac, ma
 
 ## Open questions
 
-1. **`netdumpd`** isn't in FreeBSD base, and NextBSD doesn't use ports. Build it from its upstream source in nextbsd-userland (recommended), or leave crash dumps for a later version. It runs as a launchd job only on the computer that collects dumps, and only while collecting is on.
-2. **mDNSResponder inside jails** comes from FreeBSD packages, installed into the base by `pkg -r`. That matches E33's plan for FreeBSD packages living in jails, but it's the first time NextBSD itself installs a FreeBSD package anywhere.
-3. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
+1. **mDNSResponder inside jails** comes from FreeBSD packages, installed into the base by `pkg -r`. That matches E33's plan for FreeBSD packages living in jails, but it's the first time NextBSD itself installs a FreeBSD package anywhere.
+2. **The `_nextbsd-admin._tcp` advertisement:** check whether NextBSD's mDNSResponder loads static service files. If it doesn't, the `dns-sd -R` line goes in Remote Login's launchd job (T8).
 
 ## Out of scope for this version
 
