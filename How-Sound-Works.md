@@ -8,7 +8,7 @@ Tickets: [#635](https://github.com/nextbsd/nextbsd/issues/635) (Sound.app), with
 |---|---|
 | audiod, the system mixer | done, [nextbsd-userland#705](https://github.com/nextbsd/nextbsd-userland/pull/705) |
 | SettingsHelper `SetSoundOutput` / `SetSoundInput` | done, same PR |
-| Sound.app's separate Output and Input lists | in progress, #783 |
+| Sound.app's separate Output and Input lists | done, [apps-settings#27](https://github.com/nextbsd/apps-settings/pull/27) |
 | Bluetooth headsets in the same lists | planned, #784 |
 | WebKit's "Default" microphone | planned, with #783 |
 
@@ -17,8 +17,6 @@ Tickets: [#635](https://github.com/nextbsd/nextbsd/issues/635) (Sound.app), with
 ## Using it
 
 ### In Sound.app
-
-*(Sound.app's separate lists are #783; this is how they work once it lands.)*
 
 Open **Sound** in `/System/Applications`.
 
@@ -32,6 +30,12 @@ You don't need a password: the person logged in at the screen can change sound, 
 ### What happens when you unplug a device
 
 If the output or input you chose goes away, a USB interface unplugged for example, audiod switches to the **built-in device**: the one the kernel chose at boot, usually the motherboard's audio. When the device comes back, audiod switches back to it. Your choice is remembered across reboots.
+
+### A machine with no sound devices
+
+- **No devices at all** (a VM without audio): audiod runs no mixer, and programs that open `/dev/dsp` get an error, as without audiod. As soon as a device appears, audiod starts the mixer.
+- **A microphone but no speakers** (a webcam on a headless box): the mixer plays to `/dev/null`, so recording still works.
+- **The last device unplugged while programs play:** the mixer stays and plays to and records from `/dev/null` until a device is back, so programs keep a working, silent `/dev/dsp`.
 
 ### From the command line
 
@@ -185,6 +189,16 @@ bluetoothd runs a mixer per headset, which makes `/dev/dsp.btN`. With #784 a con
 | Sound stayed on the built-in device after plugging back in | audiod checks every two seconds; the log shows the return. The name in the preferences must match `/dev/sndstat` exactly. |
 | `/dev/dsp` is the kernel's device, not the mixer | `/dev/sndstat` should list `dsp: <virtual_oss device>` under "devices installed from userspace". If it doesn't, check `launchctl list \| grep audiod` and the log. |
 | A program uses a fixed device | It opened `/dev/dspN` directly (`fstat -p <pid> \| grep dsp`); that device doesn't follow Sound.app. |
+
+## audiod and Core Audio
+
+| Core Audio (macOS) | NextBSD |
+|---|---|
+| **coreaudiod**: devices, the default output and input, mixing every app, format and rate conversion, following hotplug | **audiod** + `virtual_oss`: the same jobs. Bluetooth headsets join with #784 |
+| **AudioToolbox**: decoding and encoding (AAC, MP3, Opus), file and stream parsing | **GStreamer**, inside each app (WebKit, Video.app) |
+| **Audio Units**: effects and processing | GStreamer filters in apps. `virtual_oss` has amplification and a compressor, not exposed yet |
+| **CoreMIDI** and synthesis | **Not covered yet.** FreeBSD has raw MIDI devices (`/dev/umidi*`) only |
+| Aggregate and multi-output devices, per-app volume, bit-perfect playback, AirPlay | Not yet. An app can still use a device of its own by opening `/dev/dspN` |
 
 ## Why it's built this way
 
