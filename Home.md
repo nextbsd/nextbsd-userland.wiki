@@ -22,6 +22,11 @@ wiki holds the cross-cutting design that spans components.
 - [Settings apps design](Settings-Apps-Design): separate settings apps in `/System/Applications`
   (Keyboard, Trackpad, Mouse, Displays…), their shared framework, the WindowServer settings
   request and the privileged helper; issue [#626](https://github.com/nextbsd/nextbsd/issues/626).
+- [SettingsHelper](SettingsHelper): the settings apps' privileged helper: its rights and
+  rules, every operation, how apps call it and how to add one.
+- [How sound works](How-Sound-Works): audiod, the system mixer behind `/dev/dsp` (separate
+  output and input, switched live), Sound.app, choosing devices from the command line, and
+  what app developers should do; issue [#635](https://github.com/nextbsd/nextbsd/issues/635).
 
 ## Epic plans
 
