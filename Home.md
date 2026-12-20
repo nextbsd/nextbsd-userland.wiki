@@ -1,5 +1,3 @@
-> These are developer notes. To use NextBSD, see the [documentation](https://www.nextbsd.org/documentation/).
-
 # nextbsd-userland
 
 Design notes for the NextBSD userland — launchd, accounts/directory service, the
