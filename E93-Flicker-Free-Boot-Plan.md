@@ -2,7 +2,7 @@
 
 Epic: [nextbsd/nextbsd#1060](https://github.com/nextbsd/nextbsd/issues/1060) (NextBSD 27.1.0).
 
-**Status: approved 2026-12-25. The maintainer took every recommendation in the review; the tickets get regroomed from this page.**
+**Status: approved 2026-12-25. The maintainer took every recommendation in the review. Tickets filed and regroomed (see "Phases and tickets").**
 
 ## Goal
 
@@ -88,59 +88,66 @@ firmware ──► loader.efi ──► kernel console ──► IOFramebuffer �
 
 ## Phases and tickets
 
-Every ticket lands with CI as-is. Hardware checks are noted per ticket and done by the maintainer.
+Every ticket lands with CI as-is. Hardware checks are noted per ticket and done by the maintainer (see "How it's tested").
 
 **Phase 1: one boot mode (first deliverable)**
-- **Loader sets the boot mode (UEFI).**
+- **[#1062](https://github.com/nextbsd/nextbsd/issues/1062) Loader sets the boot mode (UEFI).**
   - loader.efi reads the EDID and sets the GOP mode once.
   - It draws the splash in that mode and records it in the boot-video record.
   - Nothing auto-resizes after it.
   - This takes in the splash size change from graphics#133.
   - Check: no size change on a VM, the T460s and the ROG.
-- **Pi firmware boot-mode baseline.**
+- **[#1063](https://github.com/nextbsd/nextbsd/issues/1063) Pi firmware boot-mode baseline.**
   - config.txt `framebuffer_depth=32` and `framebuffer_ignore_alpha=1`, plus a policy for the firmware's mode choice.
   - The loader and kernel inherit that mode.
   - Check: neutral grey from the first frame on the Pi 500+.
 
 **Phase 2: foundations**
-- **Binary registry properties.** Needed to publish `IODisplayEDID`.
-- **video_console matches XNU semantics** (decision 5).
-- **IOFramebuffer family and boot framebuffer entry** (`iokit_graphics.c`). Check: `ioreg -c IOFramebuffer` shows the boot framebuffer on every machine.
+- **[#1064](https://github.com/nextbsd/nextbsd/issues/1064) Binary registry properties.** Needed to publish `IODisplayEDID`.
+- **[#1065](https://github.com/nextbsd/nextbsd/issues/1065) video_console matches XNU semantics** (decision 5).
+- **[#1066](https://github.com/nextbsd/nextbsd/issues/1066) IOFramebuffer family and boot framebuffer entry** (`iokit_graphics.c`). Check: `ioreg -c IOFramebuffer` shows the boot framebuffer on every machine.
 
 **Phase 3: console wiring and the bridge**
-- **Console stage 1.** Framebuffer drivers call the PE ops directly. vt(4) is only notified, has one window, and switching is locked.
-- **drm-kmod → IOFramebuffer bridge** (graphics#131, rewritten).
+- **[#1067](https://github.com/nextbsd/nextbsd/issues/1067) Console stage 1.** Framebuffer drivers call the PE ops directly. vt(4) is only notified, has one window, and switching is locked.
+- **[graphics#131](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/131) drm-kmod → IOFramebuffer bridge** (rewritten).
   - It registers on adoption and redraws the boot image on a mode match.
   - fbdev, connector polling and hotplug re-probing are off.
   - 0009–0011 are retired.
 
 **Phase 4: drivers adopt the boot mode**
-- **i915:** carries #149's 0013 (adopt the firmware's infoframes and PLL state). Check: fastset logs on the T460s.
-- **vc4, Pi 4/5:** carries #146's hardware work, adopts at enable, and no longer marks the firmware mode as preferred. Check: no HDMI resync on the Pi 500+.
-- **amdgpu** (from graphics#134): seamless on DCN ≥ 3.0, and elsewhere a modeset with the boot image pre-drawn.
-- **NVIDIA** (from graphics#134):
+- **[#1068](https://github.com/nextbsd/nextbsd/issues/1068) i915:** carries #149's 0013 (adopt the firmware's infoframes and PLL state) and keeps the firmware's HDMI link settings (graphics#150). Check: fastset logs on the T460s.
+- **[#1069](https://github.com/nextbsd/nextbsd/issues/1069) vc4, Pi 4/5:** carries #146's hardware work, adopts at enable, and no longer marks the firmware mode as preferred. Check: no HDMI resync on the Pi 500+.
+- **[#1070](https://github.com/nextbsd/nextbsd/issues/1070) amdgpu** (replaces part of graphics#134): seamless on DCN ≥ 3.0, and elsewhere a modeset with the boot image pre-drawn.
+- **[#1071](https://github.com/nextbsd/nextbsd/issues/1071) NVIDIA** (replaces part of graphics#134):
   - the boot framebuffer keeps the console until WindowServer opens the NVIDIA framebuffer;
   - the NVKMS modeset at that open is the one documented blank;
   - it needs the check that efifb survives the GSP init.
-- **VM framebuffers** (virtio-gpu, bochs, vmwgfx): adopt at start through the bridge.
+- **[#1072](https://github.com/nextbsd/nextbsd/issues/1072) VM framebuffers** (virtio-gpu, bochs, vmwgfx): adopt at start through the bridge.
 
 **Phase 5: displays and WindowServer**
-- **IODisplay: EDID once per connect** (#1058, broadened):
+- **[#1058](https://github.com/nextbsd/nextbsd/issues/1058) IODisplay: EDID once per connect** (broadened; also covers moving a display between the Pi 500's HDMI ports, #887):
   - generic, one per connector;
   - hotplug only counts;
   - no `hw.dri.poll`;
   - vc4 first, then i915 and amdgpu.
 
   Check: the MS2131 capture dongle at 1920x1080 on every boot of the Pi 500+ (#1057).
-- **WindowServer finds framebuffers by notification** (#1059):
+- **[#1059](https://github.com/nextbsd/nextbsd/issues/1059) WindowServer finds framebuffers by notification:**
   - `drm_wait()` and `drm_housekeeping` are removed;
   - it reads the published EDID instead of probing connectors.
-- **WindowServer releases and reacquires the console through the framebuffer.** Exiting gives back the same pixels.
-- **Boot-mode display policy.** WindowServer/Displays keeps the adopted mode or makes one switch at start.
-- **LoginWindow waits on the Mach service.** The probe-and-backoff loop is dropped, and it relies on launchd holding the name.
+- **[#1073](https://github.com/nextbsd/nextbsd/issues/1073) WindowServer releases and reacquires the console through the framebuffer.** Exiting gives back the same pixels, and power-off shows no stale splash (graphics#148).
+- **[#1074](https://github.com/nextbsd/nextbsd/issues/1074) Boot-mode display policy.** WindowServer/Displays keeps the adopted mode or makes one switch at start.
+- **[#1075](https://github.com/nextbsd/nextbsd/issues/1075) LoginWindow waits on the Mach service.** The probe-and-backoff loop is dropped, and it relies on launchd holding the name.
 
 **Phase 6: no VTs**
-- **Console stages 2–3.** vt(4) becomes a text renderer behind `gc_ops`, then a single `/dev/console` tty once XLibre and WindowServer no longer need `/dev/ttyvN`.
+- **[#1076](https://github.com/nextbsd/nextbsd/issues/1076) Console stages 2–3.** vt(4) becomes a text renderer behind `gc_ops`, then a single `/dev/console` tty once XLibre and WindowServer no longer need `/dev/ttyvN`.
+
+## How it's tested
+
+- **Development and proof of concept on UTM VMs** on the maintainer's Mac: arm64 natively (HVF) and amd64 under emulation. Every phase is made to work there first: the loader mode, the IOFramebuffer family, the bridge on virtio-gpu, IODisplay, and WindowServer's notification, release and give-back.
+- **Real hardware once the VMs pass:** the ROG (NVIDIA) and the Pi 500+ (vc4, the MS2131 capture dongle). The maintainer boots each from a USB stick (ROG) or an SD card (Pi), so the installed systems aren't touched. Intel checks use the T460s when it's available.
+- **Evidence:** an HDMI capture (OBS) lined up with kernel timestamps (`kern.msgbuf_show_timestamp=2`), as in @probonopd's measurements.
+- **CI** keeps booting `-v`, so it passes as-is.
 
 ## Contributed work
 
@@ -162,9 +169,9 @@ Every ticket lands with CI as-is. Hardware checks are noted per ticket and done 
 
 ## Later, outside E93
 
-- **A kernel C++ IOKit** (libkern OSObject/OSMetaClass, IOService, workloops, IOUserClient): a research spike for E12. It would let IOGraphics replace the C family.
-- **kextd serialising load requests behind slow kexts** (from #787).
-- **The virtio-gpu firmware blank** at ExitBootServices (the rest of graphics#133): VM only, punted.
+- **A kernel C++ IOKit** (libkern OSObject/OSMetaClass, IOService, workloops, IOUserClient): research spike [#1077](https://github.com/nextbsd/nextbsd/issues/1077) in E12. It would let IOGraphics replace the C family.
+- **kextd serialising load requests behind slow kexts** (from #787): [#1078](https://github.com/nextbsd/nextbsd/issues/1078) in E12.
+- **The virtio-gpu firmware blank** at ExitBootServices: [graphics#133](https://github.com/nextbsd/nextbsd-kernel-extensions-graphics/issues/133), regroomed and moved to E12. VM only.
 
 ## Not verified
 
