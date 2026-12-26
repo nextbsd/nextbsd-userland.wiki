@@ -61,6 +61,15 @@ wiki holds the cross-cutting design that spans components.
   [getty/loginwindow handoff](E19-Audit-4-Getty-Loginwindow-Handoff) ·
   [panic screen](E19-Audit-5-Panic-Screen).
 
+- [E93 Flicker-free boot, the XNU way — plan](E93-Flicker-Free-Boot-Plan): epic
+  [nextbsd#1060](https://github.com/nextbsd/nextbsd/issues/1060) (27.1.0); **approved 2026-12-25.** The boot mode is set once before the kernel
+  (loader.efi from the EDID; the GPU firmware on the Pi), and every later stage adopts it: a C IOFramebuffer/IODisplay family in the
+  kernel IOKit with Apple's names and keys, one drm-kmod → IOFramebuffer bridge with per-driver adopt hooks, EDID read once per connect,
+  WindowServer finding framebuffers by notification and releasing the console by opening one, and vt(4) removed in stages. Built on three audits:
+  [XNU console](E93-Audit-1-XNU-Console) ·
+  [IOGraphics](E93-Audit-2-IOGraphics) ·
+  [tickets and contributions](E93-Audit-3-Tickets-and-Contributions).
+
 - [E20 Networking gaps — plan (Darwin shape)](E20-Networking-Gaps-Plan): epic
   [nextbsd#543](https://github.com/nextbsd/nextbsd/issues/543); **approved 2026-11-08; tickets rewritten.** The rest of
   IPConfiguration, DHCPv6, DNS, `scutil` and `ipconfig`, WPA-Enterprise and live hostname changes, at the 10.9.5 baseline. Built on four audits:
